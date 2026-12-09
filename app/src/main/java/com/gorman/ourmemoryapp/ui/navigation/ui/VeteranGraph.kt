@@ -30,11 +30,12 @@ fun NavGraphBuilder.veteranGraph(navController: NavHostController) {
             onShowOnMapClick = { burialId ->
                 navController.navigate(Screen.BurialMapScreen.withBurial(burialId))
             },
-            onAddToHistoryClick = {
-                navController.navigate(Screen.SubmissionScreen.forVeteran(veteranId.orEmpty()))
+            onAddToHistoryClick = { id ->
+                navController.navigate(Screen.SubmissionScreen.forVeteran(id))
             },
-            onReportErrorClick = {
-                navController.navigate(Screen.FeedbackScreen.forVeteran(veteranId.orEmpty()))
+            onVeteranClick = { id -> navController.navigate("${Screen.DetailScreen.route}/$id") },
+            onReportErrorClick = { id ->
+                navController.navigate(Screen.FeedbackScreen.forVeteran(id))
             }
         )
     }

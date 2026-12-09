@@ -3,6 +3,7 @@
 -renamesourcefileattribute SourceFile
 
 -keep class com.gorman.ourmemoryapp.domain.models.Veteran { *; }
+-keep class com.gorman.ourmemoryapp.domain.models.BiographyLink { *; }
 -keep class com.gorman.ourmemoryapp.domain.models.Burial { *; }
 -keep class com.gorman.ourmemoryapp.domain.models.Tour { *; }
 -keep class com.gorman.ourmemoryapp.domain.models.TourStop { *; }

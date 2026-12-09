@@ -14,14 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.gorman.ourmemoryapp.R
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
+import kotlinx.collections.immutable.ImmutableSet
 
 @Composable
 fun CategoryFilterChips(
-    checkedWar: Boolean,
-    checkedArt: Boolean,
-    onCheckedWarChange: (Boolean) -> Unit,
-    onCheckedArtChange: (Boolean) -> Unit,
+    categories: ImmutableSet<VeteranCategory>,
+    onCategoryToggle: (VeteranCategory) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp)
 ) {
@@ -31,16 +30,13 @@ fun CategoryFilterChips(
             .padding(contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        CategoryFilterChip(
-            selected = checkedWar,
-            label = stringResource(R.string.heroUSSR),
-            onClick = { onCheckedWarChange(!checkedWar) }
-        )
-        CategoryFilterChip(
-            selected = checkedArt,
-            label = stringResource(R.string.art),
-            onClick = { onCheckedArtChange(!checkedArt) }
-        )
+        VeteranCategory.entries.forEach { category ->
+            CategoryFilterChip(
+                selected = category in categories,
+                label = stringResource(category.labelRes),
+                onClick = { onCategoryToggle(category) }
+            )
+        }
     }
 }
 

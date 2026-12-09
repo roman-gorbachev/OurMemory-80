@@ -1,7 +1,9 @@
 package com.gorman.ourmemoryapp.ui.map.models
 
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.tours.models.TourSummaryUi
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 
 sealed interface MapUiState {
     data object Loading : MapUiState
@@ -9,8 +11,7 @@ sealed interface MapUiState {
         val markers: ImmutableList<BurialMarkerUi>,
         val selectedBurial: BurialDetailsUi?,
         val focusedBurialId: String?,
-        val checkedWar: Boolean,
-        val checkedArt: Boolean,
+        val categories: ImmutableSet<VeteranCategory>,
         val tours: ImmutableList<TourSummaryUi>
     ) : MapUiState
     data object Error : MapUiState

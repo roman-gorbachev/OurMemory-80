@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.allNames
 import com.gorman.ourmemoryapp.domain.repository.VeteransRepository
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.home.models.HomeUiIntent
 import com.gorman.ourmemoryapp.ui.home.models.HomeUiState
 import com.gorman.ourmemoryapp.ui.home.models.anniversariesOn
@@ -32,9 +33,7 @@ class HomeViewModel @Inject constructor(
 
     private val searchState = MutableStateFlow("")
 
-    private val checkedWarState = MutableStateFlow(true)
-
-    private val checkedArtState = MutableStateFlow(true)
+    private val categoriesState = MutableStateFlow(VeteranCategory.all)
 
     private val isRefreshingState = MutableStateFlow(false)
 
@@ -42,44 +41,24 @@ class HomeViewModel @Inject constructor(
 
     val uiState: StateFlow<HomeUiState> = combine(
         searchState,
-        checkedWarState,
-        checkedArtState,
+        categoriesState,
         isRefreshingState,
         reloadState
-    ) { search, war, art, isRefreshing, _ ->
+    ) { search, categories, isRefreshing, _ ->
         val veteransList = repository.getAllVeterans()
         val namesById = repository.getOriginalVeterans().associate { it.id to it.allNames() }
         val matchesSearch = { veteran: Veteran ->
             namesById[veteran.id].orEmpty().plus(veteran.name).any { it.contains(search, ignoreCase = true) }
         }
-        val filteredVeterans = when {
-            war && art -> {
-                if (search.isBlank()) {
-                    veteransList
-                } else {
-                    veteransList.filter(matchesSearch)
-                }
-            }
-            war -> {
-                veteransList.filter {
-                    it.category == "War" && matchesSearch(it)
-                }
-            }
-            art -> {
-                veteransList.filter {
-                    it.category == "Art" && matchesSearch(it)
-                }
-            }
-            else -> {
-                emptyList()
-            }
+        val filteredVeterans = veteransList.filter { veteran ->
+            VeteranCategory.matches(veteran.category, categories, veteran.secondaryCategory) &&
+                (search.isBlank() || matchesSearch(veteran))
         }
 
         HomeUiState.Success(
             veterans = filteredVeterans.toPersistentList(),
             search = search,
-            checkedWar = war,
-            checkedArt = art,
+            categories = categories,
             anniversaries = if (search.isBlank()) {
                 veteransList.anniversariesOn(LocalDate.now(clock)).toPersistentList()
             } else {
@@ -97,8 +76,13 @@ class HomeViewModel @Inject constructor(
 
     fun onUiIntent(intent: HomeUiIntent) {
         when (intent) {
-            is HomeUiIntent.OnCheckedArtChange -> checkedArtState.value = intent.value
-            is HomeUiIntent.OnCheckedWarChange -> checkedWarState.value = intent.value
+            is HomeUiIntent.OnCategoryToggle -> categoriesState.update { categories ->
+                if (intent.category in categories) {
+                    categories.removing(intent.category)
+                } else {
+                    categories.adding(intent.category)
+                }
+            }
             is HomeUiIntent.OnSearchChange -> searchState.value = intent.text
             HomeUiIntent.OnRefresh -> refresh()
         }

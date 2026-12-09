@@ -1,6 +1,7 @@
 package com.gorman.ourmemoryapp.ui.admin.veterans.models
 
 import com.gorman.ourmemoryapp.ui.common.models.BurialUi
+import com.gorman.ourmemoryapp.domain.models.Veteran
 import kotlinx.collections.immutable.ImmutableList
 
 sealed interface VeteranEditorUiState {
@@ -13,7 +14,8 @@ sealed interface VeteranEditorUiState {
         val isUploading: Boolean,
         val isSaving: Boolean,
         val hasFailed: Boolean,
-        val isClosed: Boolean
+        val isClosed: Boolean,
+        val veterans: List<Veteran> = emptyList()
     ) : VeteranEditorUiState {
         val isBusy = isUploading || isSaving
         val canSave = form.isValid && !isBusy

@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "chatroom-85fb8",
     "public": "public",
     "ignore": ["firebase.json", "**/node_modules/**"],
     "headers": [

@@ -48,16 +48,19 @@ class VeteranEditorViewModelTest {
     ) = uiState.first { it is VeteranEditorUiState.Editing && predicate(it) } as VeteranEditorUiState.Editing
 
     @Test
-    fun newVeteranGetsNextIdAndCannotBeSavedWithoutName() = runTest {
+    fun newVeteranAllocatesIdOnSave() = runTest {
         val viewModel = viewModel("")
         val state = viewModel.awaitEditing()
 
         assertTrue(state.isNew)
-        assertEquals("13", state.form.id)
+        assertTrue(state.form.id.isEmpty())
         assertFalse(state.canSave)
 
         viewModel.onUiIntent(VeteranEditorUiIntent.OnNameChange("Новиков Пётр"))
         assertTrue(viewModel.awaitEditing { it.form.name.isNotEmpty() }.canSave)
+        viewModel.onUiIntent(VeteranEditorUiIntent.OnSaveClick)
+        viewModel.awaitEditing { it.isClosed }
+        assertEquals("new-veteran", content.savedVeterans.single().id)
     }
 
     @Test

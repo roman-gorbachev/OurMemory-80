@@ -12,6 +12,7 @@ import com.gorman.ourmemoryapp.testutil.FakeToursRepository
 import com.gorman.ourmemoryapp.testutil.FakeVeteransRepository
 import com.gorman.ourmemoryapp.testutil.MainDispatcherRule
 import com.gorman.ourmemoryapp.ui.common.models.BurialType
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.map.models.MapUiIntent
 import com.gorman.ourmemoryapp.ui.map.models.MapUiState
 import kotlinx.coroutines.flow.first
@@ -68,9 +69,9 @@ class MapViewModelTest {
     @Test
     fun warOnlyFilterHidesArtBurials() = runTest {
         val viewModel = viewModel()
-        viewModel.onUiIntent(MapUiIntent.OnCheckedArtChange(false))
+        viewModel.onUiIntent(MapUiIntent.OnCategoryToggle(VeteranCategory.ART))
 
-        val state = viewModel.awaitSuccess { !it.checkedArt }
+        val state = viewModel.awaitSuccess { VeteranCategory.ART !in it.categories }
 
         assertEquals(listOf(monument.id, warGrave.id), state.markers.map { it.id })
     }
@@ -78,10 +79,9 @@ class MapViewModelTest {
     @Test
     fun monumentWithoutVeteransStaysVisibleWhenAllFiltersAreOff() = runTest {
         val viewModel = viewModel()
-        viewModel.onUiIntent(MapUiIntent.OnCheckedWarChange(false))
-        viewModel.onUiIntent(MapUiIntent.OnCheckedArtChange(false))
+        VeteranCategory.entries.forEach { viewModel.onUiIntent(MapUiIntent.OnCategoryToggle(it)) }
 
-        val state = viewModel.awaitSuccess { !it.checkedWar && !it.checkedArt }
+        val state = viewModel.awaitSuccess { it.categories.isEmpty() }
 
         assertEquals(listOf(monument.id), state.markers.map { it.id })
     }

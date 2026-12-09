@@ -11,6 +11,17 @@ import org.junit.Test
 class VeteranFormatsTest {
 
     @Test
+    fun newRewardsPreserveDegreesAndRepeatedAwardsOnSave() {
+        val stored = "8,17,20,33,34,37,37,38,38,39,39,52"
+        val counts = stored.toRewardCounts()
+
+        assertEquals(1, counts[Reward.PATRIOTIC_WAR_FIRST])
+        assertEquals(1, counts[Reward.PATRIOTIC_WAR_SECOND])
+        assertEquals(2, counts[Reward.SAINT_ANNA])
+        assertEquals(stored, counts.toRewardsString())
+    }
+
+    @Test
     fun infoBlocksRoundTripRealFormat() {
         val info = listOf(
             "Родился в 1905 году.",
@@ -49,11 +60,10 @@ class VeteranFormatsTest {
     }
 
     @Test
-    fun nextVeteranIdIsMaxNumericPlusOne() {
-        val veterans = listOf(Veteran(id = "3"), Veteran(id = "15"), Veteran(id = "draft"), Veteran(id = "7"))
+    fun preservesUnknownCategoryWhenResaving() {
+        val veteran = Veteran(category = "FutureCategory")
 
-        assertEquals("16", veterans.nextVeteranId())
-        assertEquals("1", emptyList<Veteran>().nextVeteranId())
+        assertEquals(veteran.category, veteran.toForm().toVeteran().category)
     }
 
     @Test

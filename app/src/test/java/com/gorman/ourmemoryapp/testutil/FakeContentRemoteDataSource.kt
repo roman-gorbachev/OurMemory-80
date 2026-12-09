@@ -17,6 +17,8 @@ class FakeContentRemoteDataSource : ContentRemoteDataSource {
         writes += veteranId
     }
 
+    override suspend fun newVeteranId() = "new-veteran"
+
     override fun newBurialId() = "-Burial"
 
     override suspend fun saveBurial(burial: Burial) {

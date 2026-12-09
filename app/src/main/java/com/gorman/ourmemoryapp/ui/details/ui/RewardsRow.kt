@@ -1,6 +1,5 @@
 package com.gorman.ourmemoryapp.ui.details.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +52,8 @@ fun RewardsRow(rewards: ImmutableList<RewardUi>, modifier: Modifier = Modifier) 
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { selectedReward = item }
                 ) {
-                    Image(
-                        painter = painterResource(item.reward.iconRes),
+                    RewardImage(
+                        reward = item.reward,
                         contentDescription = stringResource(item.reward.nameRes),
                         modifier = Modifier.size(64.dp)
                     )
@@ -73,8 +73,8 @@ fun RewardsRow(rewards: ImmutableList<RewardUi>, modifier: Modifier = Modifier) 
                     .padding(start = 24.dp, end = 24.dp, bottom = 40.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Image(
-                    painter = painterResource(item.reward.iconRes),
+                RewardImage(
+                    reward = item.reward,
                     contentDescription = null,
                     modifier = Modifier.size(200.dp)
                 )
@@ -88,6 +88,12 @@ fun RewardsRow(rewards: ImmutableList<RewardUi>, modifier: Modifier = Modifier) 
                 )
                 if (item.count > 1) {
                     RewardCount(count = item.count, modifier = Modifier.padding(top = 8.dp))
+                }
+                item.reward.imageSource?.let { source ->
+                    val uriHandler = LocalUriHandler.current
+                    TextButton(onClick = { uriHandler.openUri(source) }) {
+                        Text(text = stringResource(R.string.wikimedia_commons))
+                    }
                 }
             }
         }

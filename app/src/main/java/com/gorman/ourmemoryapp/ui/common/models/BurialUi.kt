@@ -10,6 +10,7 @@ data class BurialUi(
     val row: String,
     val place: String
 ) {
+    val hasCoordinates = latitude != 0.0 || longitude != 0.0
     val hasPlotNumber = section.isNotBlank() && row.isNotBlank() && place.isNotBlank()
 }
 

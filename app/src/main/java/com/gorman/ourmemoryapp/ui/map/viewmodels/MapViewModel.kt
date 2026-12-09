@@ -13,6 +13,7 @@ import com.gorman.ourmemoryapp.domain.repository.TourProgressRepository
 import com.gorman.ourmemoryapp.domain.repository.ToursRepository
 import com.gorman.ourmemoryapp.domain.repository.VeteransRepository
 import com.gorman.ourmemoryapp.ui.common.models.BurialType
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.common.models.toExternalModel
 import com.gorman.ourmemoryapp.ui.map.models.BurialDetailsUi
 import com.gorman.ourmemoryapp.ui.map.models.BurialMarkerUi
@@ -23,6 +24,7 @@ import com.gorman.ourmemoryapp.ui.tours.models.TourSummaryUi
 import com.gorman.ourmemoryapp.ui.tours.models.toSummaryUi
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.async
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 @HiltViewModel
@@ -49,8 +52,7 @@ class MapViewModel @Inject constructor(
 
     private val focusedBurialId: String? = savedStateHandle[Screen.BurialMapScreen.BURIAL_ID_ARG]
     private val selectedBurialId = MutableStateFlow(focusedBurialId)
-    private val checkedWarState = MutableStateFlow(true)
-    private val checkedArtState = MutableStateFlow(true)
+    private val categoriesState = MutableStateFlow(VeteranCategory.all)
     private val resolvedPhotos = mutableMapOf<String, String>()
 
     val uiState = observeMapUiState().stateIn(
@@ -63,24 +65,27 @@ class MapViewModel @Inject constructor(
         when (intent) {
             is MapUiIntent.OnMarkerClick -> selectedBurialId.value = intent.burialId
             MapUiIntent.OnSheetDismiss -> selectedBurialId.value = null
-            is MapUiIntent.OnCheckedWarChange -> checkedWarState.value = intent.value
-            is MapUiIntent.OnCheckedArtChange -> checkedArtState.value = intent.value
+            is MapUiIntent.OnCategoryToggle -> categoriesState.update { categories ->
+                if (intent.category in categories) {
+                    categories.removing(intent.category)
+                } else {
+                    categories.adding(intent.category)
+                }
+            }
         }
     }
 
     private fun observeMapUiState(): Flow<MapUiState> = combine(
         flow { emit(loadCemetery()) },
-        checkedWarState,
-        checkedArtState,
+        categoriesState,
         selectedBurialId,
         tourProgressRepository.observeProgress()
-    ) { cemetery, war, art, selectedId, progress ->
+    ) { cemetery, categories, selectedId, progress ->
         MapUiState.Success(
-            markers = cemetery.visibleMarkers(war, art).toPersistentList(),
+            markers = cemetery.visibleMarkers(categories).toPersistentList(),
             selectedBurial = selectedId?.let { burialDetails(cemetery, it) },
             focusedBurialId = focusedBurialId,
-            checkedWar = war,
-            checkedArt = art,
+            categories = categories,
             tours = cemetery.tours
                 .map { it.copy(visitedCount = progress[it.id]?.count { index -> index < it.stopsCount } ?: 0) }
                 .toPersistentList()
@@ -128,15 +133,13 @@ class MapViewModel @Inject constructor(
         val burials: List<Burial>,
         val veteransByBurial: Map<String, List<Veteran>>
     ) {
-        fun visibleMarkers(war: Boolean, art: Boolean): List<BurialMarkerUi> {
-            val categories = buildSet {
-                if (war) add(WAR_CATEGORY)
-                if (art) add(ART_CATEGORY)
-            }
+        fun visibleMarkers(categories: ImmutableSet<VeteranCategory>): List<BurialMarkerUi> {
             return burials
                 .filter { burial ->
                     val veterans = veteransByBurial[burial.id].orEmpty()
-                    veterans.isEmpty() || veterans.any { it.category in categories }
+                    veterans.isEmpty() || veterans.any {
+                        VeteranCategory.matches(it.category, categories, it.secondaryCategory)
+                    }
                 }
                 .map { BurialMarkerUi(id = it.id, latitude = it.latitude, longitude = it.longitude) }
         }
@@ -145,7 +148,5 @@ class MapViewModel @Inject constructor(
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5000L
         private const val LOG_TAG = "MapViewModel"
-        private const val WAR_CATEGORY = "War"
-        private const val ART_CATEGORY = "Art"
     }
 }

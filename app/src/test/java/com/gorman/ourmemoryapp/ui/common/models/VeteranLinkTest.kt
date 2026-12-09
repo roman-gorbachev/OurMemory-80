@@ -13,6 +13,13 @@ class VeteranLinkTest {
     }
 
     @Test
+    fun parsesFirebasePushKey() {
+        val id = "-Ocp5_oEzV64RxoFIb-Z"
+
+        assertEquals(id, VeteranLink.parseVeteranId(VeteranLink.forId(id)))
+    }
+
+    @Test
     fun rejectsForeignAndEmptyCodes() {
         assertNull(VeteranLink.parseVeteranId("https://example.com/veteran/10"))
         assertNull(VeteranLink.parseVeteranId("https://chatroom-85fb8.web.app/veteran/"))

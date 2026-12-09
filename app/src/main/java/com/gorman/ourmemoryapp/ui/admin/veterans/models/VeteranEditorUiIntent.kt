@@ -1,9 +1,19 @@
 package com.gorman.ourmemoryapp.ui.admin.veterans.models
 
 import com.gorman.ourmemoryapp.domain.models.ContentLanguage
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.details.models.Reward
 
 sealed interface VeteranEditorUiIntent {
+    data class OnCommentChange(val comment: String) : VeteranEditorUiIntent
+    data class OnBiographyLinkChange(
+        val field: String,
+        val text: String,
+        val start: Int,
+        val end: Int,
+        val targetId: String?
+    ) : VeteranEditorUiIntent
+
     data class OnLanguageChange(val language: ContentLanguage?) : VeteranEditorUiIntent
     data object OnCopyBlocksFromOriginal : VeteranEditorUiIntent
     data class OnNameChange(val name: String) : VeteranEditorUiIntent

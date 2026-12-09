@@ -4,6 +4,7 @@ import com.gorman.ourmemoryapp.data.content.datasource.remote.ContentRemoteDataS
 import com.gorman.ourmemoryapp.domain.models.Burial
 import com.gorman.ourmemoryapp.domain.models.Tour
 import com.gorman.ourmemoryapp.domain.models.Veteran
+import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.ContentEditorRepository
 import com.gorman.ourmemoryapp.domain.repository.ToursRepository
@@ -22,10 +23,21 @@ class ContentEditorRepositoryImpl @Inject constructor(
         veteransRepository.invalidate()
     }
 
+    override suspend fun saveVeteran(veteran: Veteran, editorial: VeteranEditorial) {
+        remoteDataSource.saveVeteran(veteran, editorial)
+        veteransRepository.invalidate()
+    }
+
     override suspend fun deleteVeteran(veteranId: String) {
         remoteDataSource.deleteVeteran(veteranId)
         veteransRepository.invalidate()
     }
+
+    override suspend fun resolveVeteranId(id: String) = remoteDataSource.resolveVeteranId(id)
+
+    override suspend fun loadVeteranEditorial(id: String) = remoteDataSource.loadVeteranEditorial(id)
+
+    override suspend fun newVeteranId() = remoteDataSource.newVeteranId()
 
     override fun newBurialId() = remoteDataSource.newBurialId()
 

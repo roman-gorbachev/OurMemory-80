@@ -14,5 +14,6 @@ data class Veteran(
     val audioUrl: String = "",
     val birthDate: String = "",
     val deathDate: String = "",
-    val translations: Map<String, VeteranTranslation> = emptyMap()
+    val translations: Map<String, VeteranTranslation> = emptyMap(),
+    val secondaryCategory: String? = null
 )

@@ -2,6 +2,8 @@ package com.gorman.ourmemoryapp.ui.admin.veterans.models
 
 import com.gorman.ourmemoryapp.domain.models.ContentLanguage
 import com.gorman.ourmemoryapp.domain.models.Veteran
+import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
+import com.gorman.ourmemoryapp.ui.common.models.VeteranCategory
 import com.gorman.ourmemoryapp.ui.details.models.Reward
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -13,9 +15,10 @@ import kotlinx.collections.immutable.toPersistentMap
 
 data class VeteranForm(
     val id: String = "",
+    val editorial: VeteranEditorial = VeteranEditorial(),
     val name: String = "",
     val years: String = "",
-    val category: VeteranCategory = VeteranCategory.WAR,
+    val category: String = VeteranCategory.WAR.value,
     val baseInfo: String = "",
     val allInfo: String = "",
     val rewards: ImmutableMap<Reward, Int> = persistentMapOf(),
@@ -26,7 +29,8 @@ data class VeteranForm(
     val burialId: String = "",
     val blocks: ImmutableList<InfoBlock> = persistentListOf(),
     val translations: ImmutableMap<ContentLanguage, VeteranTextForm> = persistentMapOf(),
-    val language: ContentLanguage? = null
+    val language: ContentLanguage? = null,
+    val secondaryCategory: String? = null
 ) {
     val isNameValid = name.isNotBlank()
     val isBirthDateValid = birthDate.isBlankOrIsoDate()
@@ -51,7 +55,8 @@ fun Veteran.toForm() = VeteranForm(
     id = id,
     name = name,
     years = years,
-    category = VeteranCategory.fromValue(category),
+    secondaryCategory = secondaryCategory,
+    category = category,
     baseInfo = baseInfo,
     allInfo = allInfo,
     rewards = rewards.toRewardCounts().toImmutableMap(),
@@ -74,7 +79,8 @@ fun VeteranForm.toVeteran() = Veteran(
     baseInfo = baseInfo.trim(),
     allInfo = allInfo.trim(),
     years = years.trim(),
-    category = category.value,
+    category = category,
+    secondaryCategory = secondaryCategory?.takeUnless { it.isBlank() || it == category },
     rewards = rewards.toRewardsString(),
     veteransInfo = blocks.toVeteransInfo(),
     burialId = burialId,

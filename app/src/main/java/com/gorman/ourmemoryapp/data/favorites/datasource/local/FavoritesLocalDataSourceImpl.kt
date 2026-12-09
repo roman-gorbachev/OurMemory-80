@@ -20,6 +20,13 @@ class FavoritesLocalDataSourceImpl @Inject constructor(
         }
     }
 
+    override suspend fun remap(aliases: Map<String, String>) {
+        dataStore.edit { preferences ->
+            val ids = preferences[FAVORITES_KEY].orEmpty()
+            preferences[FAVORITES_KEY] = ids.map { aliases[it] ?: it }.toSet()
+        }
+    }
+
     companion object {
         private val FAVORITES_KEY = stringSetPreferencesKey("favorite_veterans")
     }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -95,7 +96,16 @@ private fun VeteranEditorContent(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
-        item { VeteranMainFields(form = state.form, isEnabled = !state.isBusy, onUiIntent = onUiIntent) }
+        item {
+            OutlinedTextField(
+                value = state.form.editorial.comment,
+                onValueChange = { onUiIntent(VeteranEditorUiIntent.OnCommentChange(it)) },
+                enabled = !state.isSaving,
+                label = { Text(stringResource(R.string.veteran_admin_comment)) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            )
+        }
+        item { VeteranMainFields(state = state, isEnabled = !state.isBusy, onUiIntent = onUiIntent) }
         item { VeteranDatesAndPlace(state = state, onUiIntent = onUiIntent) }
         item { SectionTitle(text = stringResource(R.string.awards)) }
         item {
@@ -172,6 +182,8 @@ private fun LazyListScope.infoBlocks(
     itemsIndexed(blocks) { index, block ->
         InfoBlockEditor(
             block = block,
+            editor = state,
+            onIntent = onUiIntent,
             canMoveUp = index > 0,
             canMoveDown = index < blocks.lastIndex,
             onChange = { onUiIntent(VeteranEditorUiIntent.OnBlockChange(index, it)) },

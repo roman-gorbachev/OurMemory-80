@@ -42,8 +42,9 @@ fun DetailsScreen(
     detailsViewModel: DetailsViewModel,
     onBackClick: () -> Unit,
     onShowOnMapClick: (String) -> Unit,
-    onAddToHistoryClick: () -> Unit,
-    onReportErrorClick: () -> Unit
+    onAddToHistoryClick: (String) -> Unit,
+    onReportErrorClick: (String) -> Unit,
+    onVeteranClick: (String) -> Unit
 ) {
     val uiState by detailsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackState by detailsViewModel.playbackState.collectAsStateWithLifecycle()
@@ -76,10 +77,11 @@ fun DetailsScreen(
                 listState = listState,
                 onUiEvent = detailsViewModel::onUiEvent,
                 onShowOnMapClick = onShowOnMapClick,
+                onVeteranClick = onVeteranClick,
                 contributeSection = {
                     ContributeSection(
-                        onAddToHistoryClick = onAddToHistoryClick,
-                        onReportErrorClick = onReportErrorClick
+                        onAddToHistoryClick = { onAddToHistoryClick(state.veteran.id) },
+                        onReportErrorClick = { onReportErrorClick(state.veteran.id) }
                     )
                 }
             )
@@ -119,6 +121,7 @@ private fun DetailsContent(
     listState: LazyListState,
     onUiEvent: (DetailsUiEvent) -> Unit,
     onShowOnMapClick: (String) -> Unit,
+    onVeteranClick: (String) -> Unit,
     contributeSection: @Composable () -> Unit
 ) {
     LazyColumn(
@@ -144,7 +147,9 @@ private fun DetailsContent(
             item {
                 ExpandableTextSection(
                     title = stringResource(R.string.biography),
-                    paragraphs = state.paragraphs
+                    paragraphs = state.paragraphs,
+                    links = state.biographyLinks,
+                    onVeteranClick = onVeteranClick
                 )
             }
         }

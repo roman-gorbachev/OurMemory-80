@@ -234,10 +234,8 @@ private fun MapTopControls(
     ) {
         onBackClick?.let { BackButton(onClick = it) }
         CategoryFilterChips(
-            checkedWar = state.checkedWar,
-            checkedArt = state.checkedArt,
-            onCheckedWarChange = { onUiIntent(MapUiIntent.OnCheckedWarChange(it)) },
-            onCheckedArtChange = { onUiIntent(MapUiIntent.OnCheckedArtChange(it)) },
+            categories = state.categories,
+            onCategoryToggle = { onUiIntent(MapUiIntent.OnCategoryToggle(it)) },
             modifier = Modifier.weight(1f)
         )
     }

@@ -4,6 +4,8 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gorman.ourmemoryapp.domain.models.BiographyLink
+import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.Screen
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.ContentEditorRepository
@@ -14,7 +16,6 @@ import com.gorman.ourmemoryapp.ui.admin.veterans.models.InfoBlock
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiIntent
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiState
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranForm
-import com.gorman.ourmemoryapp.ui.admin.veterans.models.nextVeteranId
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.toForm
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.toVeteran
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.withText
@@ -34,6 +35,8 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -48,6 +51,7 @@ class VeteranEditorViewModel @Inject constructor(
     private val veteranId =
         savedStateHandle.get<String>(Screen.AdminVeteranEditorScreen.VETERAN_ID_ARG).orEmpty()
     private val isNew = veteranId.isEmpty()
+    private val allocation = Mutex()
     private val editedForm = MutableStateFlow<VeteranForm?>(null)
     private val status = MutableStateFlow(EditorStatus())
 
@@ -79,17 +83,19 @@ class VeteranEditorViewModel @Inject constructor(
 
     private fun onFieldIntent(intent: VeteranEditorUiIntent) {
         when (intent) {
+            is VeteranEditorUiIntent.OnCommentChange -> updateForm { it.copy(editorial = it.editorial.copy(comment = intent.comment)) }
+            is VeteranEditorUiIntent.OnBiographyLinkChange -> changeLink(intent)
             is VeteranEditorUiIntent.OnLanguageChange -> updateForm { it.copy(language = intent.language) }
             is VeteranEditorUiIntent.OnNameChange -> updateForm { form ->
                 form.withText { it.copy(name = intent.name) }
             }
             is VeteranEditorUiIntent.OnYearsChange -> updateForm { it.copy(years = intent.years) }
-            is VeteranEditorUiIntent.OnCategoryChange -> updateForm { it.copy(category = intent.category) }
+            is VeteranEditorUiIntent.OnCategoryChange -> updateForm { it.copy(category = intent.category.value) }
             is VeteranEditorUiIntent.OnBaseInfoChange -> updateForm { form ->
-                form.withText { it.copy(baseInfo = intent.text) }
+                form.moveLinks("baseInfo", form.text.baseInfo, intent.text).withText { it.copy(baseInfo = intent.text) }
             }
             is VeteranEditorUiIntent.OnAllInfoChange -> updateForm { form ->
-                form.withText { it.copy(allInfo = intent.text) }
+                form.moveLinks("allInfo", form.text.allInfo, intent.text).withText { it.copy(allInfo = intent.text) }
             }
             is VeteranEditorUiIntent.OnRewardCountChange -> changeRewardCount(intent.reward, intent.delta)
             is VeteranEditorUiIntent.OnBirthDateChange -> updateForm { it.copy(birthDate = intent.date) }
@@ -123,8 +129,17 @@ class VeteranEditorViewModel @Inject constructor(
             VeteranEditorUiIntent.OnCopyBlocksFromOriginal -> updateForm { form ->
                 form.withText { it.copy(blocks = form.blocks) }
             }
-            is VeteranEditorUiIntent.OnBlockChange -> updateBlocks { blocks ->
-                blocks.mapIndexed { index, block -> if (index == intent.index) intent.block else block }
+            is VeteranEditorUiIntent.OnBlockChange -> updateForm { form ->
+                val before = form.text.blocks[intent.index]
+                val after = intent.block
+                val updated = if (before is InfoBlock.Paragraph && after is InfoBlock.Paragraph) {
+                    form.moveLinks("paragraph", before.text, after.text)
+                } else form
+                updated.withText { text ->
+                    text.copy(blocks = text.blocks.mapIndexed { index, block ->
+                        if (index == intent.index) after else block
+                    }.toPersistentList())
+                }
             }
             is VeteranEditorUiIntent.OnBlockMove -> updateBlocks { it.moved(intent.index, intent.offset) }
             is VeteranEditorUiIntent.OnBlockRemove -> updateBlocks { blocks ->
@@ -135,17 +150,21 @@ class VeteranEditorViewModel @Inject constructor(
     }
 
     private suspend fun loadEditor(): LoadedEditor {
-        if (isNew) veteransRepository.invalidate()
-        val veterans = veteransRepository.getOriginalVeterans()
         val burials = runCatching { burialsRepository.getAllBurials() }
             .onFailure { Log.e(LOG_TAG, "Failed to load burials", it) }
             .getOrDefault(emptyList())
-        val form = if (isNew) {
-            VeteranForm(id = veterans.nextVeteranId())
-        } else {
-            veterans.first { it.id == veteranId }.toForm()
+        val id = if (isNew) "" else contentEditorRepository.resolveVeteranId(veteranId)
+        var veterans = veteransRepository.getOriginalVeterans()
+        if (id != veteranId && veterans.none { it.id == id }) {
+            veteransRepository.invalidate()
+            veterans = veteransRepository.getOriginalVeterans()
         }
-        return LoadedEditor(form = form, burials = burials.map { it.toExternalModel() }.toPersistentList())
+        val form = if (isNew) {
+            VeteranForm()
+        } else {
+            veterans.first { it.id == id }.toForm().copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
+        }
+        return LoadedEditor(form = form, burials = burials.map { it.toExternalModel() }.toPersistentList(), veterans = veterans)
     }
 
     private fun observeVeteranEditorUiState() = combine(loadedEditor, editedForm, status) { result, form, status ->
@@ -157,7 +176,8 @@ class VeteranEditorViewModel @Inject constructor(
             isUploading = status.uploads > 0,
             isSaving = status.isSaving,
             hasFailed = status.hasFailed,
-            isClosed = status.isClosed
+            isClosed = status.isClosed,
+            veterans = loaded.veterans
         )
     }.catch<VeteranEditorUiState> { error ->
         Log.e(LOG_TAG, "Failed to open veteran $veteranId", error)
@@ -190,7 +210,7 @@ class VeteranEditorViewModel @Inject constructor(
         val form = currentForm() ?: return
         status.update { it.copy(uploads = it.uploads + 1, hasFailed = false) }
         viewModelScope.launch {
-            runCatching { mediaRepository.request("$MEDIA_FOLDER/${form.id}") }
+            runCatching { mediaRepository.request("$MEDIA_FOLDER/${ensureId()}") }
                 .onSuccess { url -> updateForm { apply(it, url) } }
                 .onFailure { error ->
                     Log.e(LOG_TAG, "Failed to upload media for ${form.id}", error)
@@ -203,12 +223,49 @@ class VeteranEditorViewModel @Inject constructor(
     private fun save() {
         val form = currentForm() ?: return
         if (!form.isValid) return
-        runWrite { contentEditorRepository.saveVeteran(form.toVeteran()) }
+        runWrite {
+            val veteran = form.copy(id = ensureId()).toVeteran()
+            contentEditorRepository.saveVeteran(veteran, form.editorial.copy(links = form.editorial.links.mapValues { (language, links) ->
+                val translation = veteran.translations[language]
+                links.mapNotNull { link ->
+                    val sources = when (link.field) {
+                        "baseInfo" -> listOf(translation?.baseInfo ?: veteran.baseInfo)
+                        "allInfo" -> listOf(translation?.allInfo ?: veteran.allInfo)
+                        else -> translation?.veteransInfo ?: veteran.veteransInfo
+                    }
+                    val source = sources.firstOrNull { it == link.text || it == link.text.trim() }
+                    source?.let(link::afterEdit)
+                }
+            }.filterValues { it.isNotEmpty() }))
+        }
+    }
+
+    private suspend fun ensureId(): String = allocation.withLock {
+        currentForm()?.id?.takeIf { it.isNotEmpty() } ?: contentEditorRepository.newVeteranId().also { id ->
+            updateForm { it.copy(id = id) }
+        }
+    }
+
+    private fun changeLink(intent: VeteranEditorUiIntent.OnBiographyLinkChange) = updateForm { form ->
+        val language = form.language?.key ?: "ru"
+        val links = form.editorial.links[language].orEmpty().filterNot {
+            it.field == intent.field && it.text == intent.text && it.start < intent.end && intent.start < it.end
+        }
+        val link = intent.targetId?.let { BiographyLink(intent.field, intent.text, intent.start, intent.end, it) }
+        form.copy(editorial = form.editorial.copy(links = form.editorial.links + (language to (links + listOfNotNull(link)))))
+    }
+
+    private fun VeteranForm.moveLinks(field: String, before: String, next: String): VeteranForm {
+        val key = language?.key ?: "ru"
+        val current = editorial.links[key] ?: return this
+        val updated = current.mapNotNull { if (it.field == field && it.text == before) it.afterEdit(next) else it }
+        return copy(editorial = editorial.copy(links = editorial.links + (key to updated)))
     }
 
     private fun delete() {
         if (isNew) return
-        runWrite { contentEditorRepository.deleteVeteran(veteranId) }
+        val id = currentForm()?.id ?: return
+        runWrite { contentEditorRepository.deleteVeteran(id) }
     }
 
     private fun runWrite(write: suspend () -> Unit) {
@@ -226,7 +283,8 @@ class VeteranEditorViewModel @Inject constructor(
 
     private data class LoadedEditor(
         val form: VeteranForm,
-        val burials: ImmutableList<BurialUi>
+        val burials: ImmutableList<BurialUi>,
+        val veterans: List<Veteran>
     )
 
     private data class EditorStatus(

@@ -17,6 +17,7 @@ import com.gorman.ourmemoryapp.data.favorites.repository.FavoritesRepositoryImpl
 import com.gorman.ourmemoryapp.data.settings.repository.SettingsRepositoryImpl
 import com.gorman.ourmemoryapp.data.tours.repository.TourProgressRepositoryImpl
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
+import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
 import com.gorman.ourmemoryapp.domain.repository.CandlesRepository
 import com.gorman.ourmemoryapp.domain.repository.FavoritesRepository
 import com.gorman.ourmemoryapp.domain.repository.ReminderScheduler
@@ -51,11 +52,13 @@ object PreferencesModule {
     fun provideCandlesRepository(
         @MemoryRoot root: DatabaseReference,
         dataStore: DataStore<Preferences>,
-        clock: Clock
+        clock: Clock,
+        editorial: VeteranEditorialDataSource
     ): CandlesRepository = CandlesRepositoryImpl(
         remoteDataSource = CandlesRemoteDataSourceImpl(root),
         localDataSource = CandlesLocalDataSourceImpl(dataStore),
-        clock = clock
+        clock = clock,
+        editorial = editorial
     )
 
     @Provides
@@ -78,8 +81,9 @@ object PreferencesModule {
     fun provideFavoritesRepository(
         localDataSource: FavoritesLocalDataSource,
         remoteDataSource: FavoritesRemoteDataSource,
-        accountDataSource: GoogleAccountRemoteDataSource
-    ): FavoritesRepository = FavoritesRepositoryImpl(localDataSource, remoteDataSource, accountDataSource)
+        accountDataSource: GoogleAccountRemoteDataSource,
+        editorial: VeteranEditorialDataSource
+    ): FavoritesRepository = FavoritesRepositoryImpl(localDataSource, remoteDataSource, accountDataSource, editorial)
 
     @Provides
     @Singleton

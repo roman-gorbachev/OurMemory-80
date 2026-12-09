@@ -3,6 +3,8 @@ package com.gorman.ourmemoryapp.ui.admin.veterans.viewmodels
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
+import kotlinx.coroutines.launch
 import com.gorman.ourmemoryapp.domain.repository.VeteransRepository
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.AdminVeteransUiEvent
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.AdminVeteransUiState
@@ -22,6 +24,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AdminVeteransViewModel @Inject constructor(
+    private val editorial: VeteranEditorialDataSource,
     private val veteransRepository: VeteransRepository
 ) : ViewModel() {
 
@@ -41,15 +44,26 @@ class AdminVeteransViewModel @Inject constructor(
         }
     }
 
+    fun setColor(id: String, color: String?) = viewModelScope.launch {
+        runCatching { editorial.setColor(id, color) }
+            .onSuccess { reloads.update { it + 1 } }
+            .onFailure {
+                Log.e(LOG_TAG, "Failed to write veteran color", it)
+                colorError.value = true
+            }
+    }
+
+    val colorError = MutableStateFlow(false)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeAdminVeteransUiState() = reloads
-        .flatMapLatest { flow { emit(veteransRepository.getAllVeterans()) } }
-        .combine(search) { veterans, search ->
+        .flatMapLatest { flow { emit(veteransRepository.getAllVeterans() to editorial.colors()) } }
+        .combine(search) { (veterans, colors), search ->
             AdminVeteransUiState.Success(
                 items = veterans
                     .filter { it.name.contains(search.trim(), ignoreCase = true) }
-                    .sortedBy { it.id.toIntOrNull() ?: Int.MAX_VALUE }
-                    .map { it.toAdminItemUi() }
+                    .sortedBy { it.id.toLongOrNull() ?: Long.MAX_VALUE }
+                    .map { it.toAdminItemUi().copy(color = colors[it.id]) }
                     .toPersistentList(),
                 search = search
             )

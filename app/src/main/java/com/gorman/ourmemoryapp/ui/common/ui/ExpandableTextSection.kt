@@ -16,7 +16,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import com.gorman.ourmemoryapp.domain.models.BiographyLink
 import androidx.compose.ui.unit.dp
 import com.gorman.ourmemoryapp.R
 import kotlinx.collections.immutable.ImmutableList
@@ -25,7 +32,9 @@ import kotlinx.collections.immutable.ImmutableList
 fun ExpandableTextSection(
     title: String,
     paragraphs: ImmutableList<String>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    links: Map<String, List<BiographyLink>> = emptyMap(),
+    onVeteranClick: (String) -> Unit = {}
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var firstParagraphOverflows by remember { mutableStateOf(false) }
@@ -40,8 +49,23 @@ fun ExpandableTextSection(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             visibleParagraphs.forEachIndexed { index, paragraph ->
+                val linkColor = MaterialTheme.colorScheme.primary
                 Text(
-                    text = paragraph,
+                    text = buildAnnotatedString {
+                        var offset = 0
+                        links[paragraph].orEmpty().sortedBy { it.start }.forEach { link ->
+                            if (link.validIn(paragraph) && link.start >= offset) {
+                                append(paragraph.substring(offset, link.start))
+                                withLink(LinkAnnotation.Clickable(
+                                    tag = link.targetId,
+                                    styles = TextLinkStyles(style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+                                    linkInteractionListener = { onVeteranClick(link.targetId) }
+                                )) { append(paragraph.substring(link.start, link.end)) }
+                                offset = link.end
+                            }
+                        }
+                        append(paragraph.substring(offset))
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_MAX_LINES,

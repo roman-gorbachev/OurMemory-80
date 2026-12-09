@@ -1,6 +1,5 @@
 package com.gorman.ourmemoryapp.ui.admin.veterans.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.ui.details.models.Reward
+import com.gorman.ourmemoryapp.ui.details.ui.RewardImage
 import kotlinx.collections.immutable.ImmutableMap
 
 @Composable
@@ -31,8 +31,8 @@ fun RewardsEditor(
         Reward.entries.forEach { reward ->
             val count = rewards[reward] ?: 0
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Image(
-                    painter = painterResource(reward.iconRes),
+                RewardImage(
+                    reward = reward,
                     contentDescription = null,
                     modifier = Modifier
                         .size(REWARD_ICON_SIZE)

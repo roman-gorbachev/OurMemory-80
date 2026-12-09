@@ -113,7 +113,7 @@ private fun OurMemoryScreen(
             }
             if (state.veterans.isEmpty()) {
                 item {
-                    if (state.checkedWar || state.checkedArt) {
+                    if (state.categories.isNotEmpty()) {
                         EmptyContent(
                             iconRes = R.drawable.search_icon,
                             message = stringResource(R.string.nothing_found_msg, state.search)
@@ -177,10 +177,8 @@ private fun HomeHeader(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         CategoryFilterChips(
-            checkedWar = state.checkedWar,
-            checkedArt = state.checkedArt,
-            onCheckedWarChange = { onUiIntent(HomeUiIntent.OnCheckedWarChange(it)) },
-            onCheckedArtChange = { onUiIntent(HomeUiIntent.OnCheckedArtChange(it)) },
+            categories = state.categories,
+            onCategoryToggle = { onUiIntent(HomeUiIntent.OnCategoryToggle(it)) },
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
         )
     }

@@ -25,6 +25,7 @@
     .hero p { margin: 4px 0 0; font-size: 16px; opacity: 0.85; }
     section { padding: 0 16px; margin-top: 24px; }
     h2 { color: var(--red); font-size: 20px; margin: 0 0 8px; }
+    .biography { white-space: pre-wrap; }
     .plot { color: var(--muted); }
     .message { padding: 48px 16px; text-align: center; color: var(--muted); }
   </style>
@@ -47,7 +48,26 @@
       card.replaceChildren(element("p", "message", text));
     }
 
-    function render(veteran, burial) {
+    function renderBiography(fields, source, links, knownIds) {
+      const paragraph = element("p", "biography");
+      const entries = Array.isArray(links) ? links : Object.values(links || {});
+      let offset = 0;
+      for (const link of entries.filter(item => item && fields.includes(item.field) && item.text === source)
+        .sort((left, right) => left.start - right.start)) {
+        const { start, end, targetId } = link;
+        if (!Number.isInteger(start) || !Number.isInteger(end) || start < offset || end <= start ||
+          end > source.length || !knownIds.has(targetId)) continue;
+        paragraph.append(document.createTextNode(source.slice(offset, start)));
+        const anchor = element("a", null, source.slice(start, end));
+        anchor.href = `/veteran/${encodeURIComponent(targetId)}`;
+        paragraph.append(anchor);
+        offset = end;
+      }
+      paragraph.append(document.createTextNode(source.slice(offset)));
+      return paragraph;
+    }
+
+    function render(veteran, burial, links, knownIds) {
       document.title = `${veteran.name} — Наша память`;
       const hero = element("div", "hero");
       if (veteran.portrait) {
@@ -62,11 +82,21 @@
       hero.append(element("div", "scrim"), title);
       card.replaceChildren(hero);
 
-      if (veteran.allInfo || veteran.baseInfo) {
-        const about = element("section");
-        about.append(element("h2", null, "Биография"), element("p", null, veteran.allInfo || veteran.baseInfo));
-        card.append(about);
+      const mainField = veteran.allInfo ? "allInfo" : "baseInfo";
+      const otherField = mainField === "allInfo" ? "baseInfo" : "allInfo";
+      const paragraphs = [[mainField, veteran[mainField]], [otherField, veteran[otherField]],
+        ...Object.values(veteran.veteransInfo || {}).filter(item => typeof item === "string" && !item.includes("http"))
+          .map(item => ["paragraph", item])];
+      const sources = new Map();
+      const about = element("section");
+      about.append(element("h2", null, "Биография"));
+      for (const [field, content] of paragraphs) {
+        if (!content) continue;
+        const fields = sources.get(content) || [];
+        sources.set(content, [...fields, field]);
       }
+      for (const [content, fields] of sources) about.append(renderBiography(fields, content, links, knownIds));
+      if (sources.size) card.append(about);
       if (burial && burial.section && burial.row && burial.place) {
         const place = element("section");
         place.append(
@@ -80,14 +110,18 @@
     async function load(node) {
       const response = await fetch(`${DATABASE_URL}/${node}.json`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return Object.values((await response.json()) || {});
+      return (await response.json()) || {};
     }
 
-    Promise.all([load("Veterans"), load("Burials")])
-      .then(([veterans, burials]) => {
-        const veteran = veterans.find(item => item.id === veteranId);
+    Promise.all([load("Veterans"), load("Burials"), load("VeteranIdAliases").catch(() => ({}))])
+      .then(async ([rawVeterans, rawBurials, aliases]) => {
+        const veterans = Object.values(rawVeterans);
+        const id = Object.hasOwn(aliases, veteranId) ? aliases[veteranId] : veteranId;
+        const veteran = veterans.find(item => String(item.id) === id);
         if (!veteran) return showMessage("Ветеран не найден");
-        render(veteran, burials.find(item => item.id === veteran.burialId));
+        const links = await load(`VeteranBiographyLinks/veteran${encodeURIComponent(id)}/ru`).catch(() => []);
+        render(veteran, Object.values(rawBurials).find(item => item.id === veteran.burialId),
+          links, new Set(veterans.map(item => String(item.id))));
       })
       .catch(() => showMessage("Не удалось загрузить данные. Проверьте подключение к интернету"));
   </script>

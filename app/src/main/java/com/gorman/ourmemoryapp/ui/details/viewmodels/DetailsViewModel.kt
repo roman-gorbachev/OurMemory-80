@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.BuildConfig
 import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.data.repository.AudioRepository
+import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
+import com.gorman.ourmemoryapp.data.settings.language.ContentLanguageProvider
 import com.gorman.ourmemoryapp.di.annotation.IoDispatcher
 import com.gorman.ourmemoryapp.domain.models.AudioItem
 import com.gorman.ourmemoryapp.domain.models.AudioPlaybackState
@@ -38,6 +40,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -55,6 +58,8 @@ class DetailsViewModel @AssistedInject constructor(
     private val candlesRepository: CandlesRepository,
     private val settingsRepository: SettingsRepository,
     private val favoritesRepository: FavoritesRepository,
+    private val editorial: VeteranEditorialDataSource,
+    private val contentLanguage: ContentLanguageProvider,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -84,7 +89,12 @@ class DetailsViewModel @AssistedInject constructor(
             initialValue = AudioPlaybackState()
         )
 
-    val candleState = candlesRepository.observeCandleState(veteranId)
+    private val canonicalId = uiState.map { (it as? DetailsUiState.Success)?.veteran?.id }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val candleState = canonicalId.flatMapLatest { id ->
+        if (id == null) flowOf(CandleState()) else candlesRepository.observeCandleState(id)
+    }
         .catch { error ->
             Log.e(LOG_TAG, "Failed to observe candles for $veteranId", error)
             emit(CandleState())
@@ -95,8 +105,7 @@ class DetailsViewModel @AssistedInject constructor(
             initialValue = CandleState()
         )
 
-    val isFavorite = favoritesRepository.observeFavorites()
-        .map { veteranId in it }
+    val isFavorite = favoritesRepository.observeFavorites().combine(canonicalId) { favorites, id -> id != null && id in favorites }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -116,13 +125,13 @@ class DetailsViewModel @AssistedInject constructor(
             is DetailsUiEvent.OnAudioAction -> onAudioAction(event.action)
             DetailsUiEvent.OnLightCandleClick -> lightCandle()
             DetailsUiEvent.OnNotificationsAsked -> viewModelScope.launch { settingsRepository.markNotificationsAsked() }
-            DetailsUiEvent.OnFavoriteClick -> viewModelScope.launch { favoritesRepository.toggle(veteranId) }
+            DetailsUiEvent.OnFavoriteClick -> viewModelScope.launch { (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let { favoritesRepository.toggle(it) } }
         }
     }
 
     private fun lightCandle() {
         viewModelScope.launch {
-            runCatching { candlesRepository.lightCandle(veteranId) }
+            runCatching { (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let { candlesRepository.lightCandle(it) } }
                 .onFailure { Log.e(LOG_TAG, "Failed to light a candle for $veteranId", it) }
         }
     }
@@ -132,21 +141,44 @@ class DetailsViewModel @AssistedInject constructor(
     }
 
     private fun observeDetailsUiState(): Flow<DetailsUiState> = flow<DetailsUiState> {
-        val (veteran, burials) = coroutineScope {
-            val veterans = async { veteranRepository.getAllVeterans() }
-            val burials = async { loadBurials() }
-            veterans.await().first { it.id == veteranId } to burials.await()
+        val id = if (veteranId.toLongOrNull() != null) veteranId else {
+            runCatching { editorial.aliases()[veteranId] }.getOrNull() ?: veteranId
         }
+        val (veterans, burials) = coroutineScope {
+            val veterans = async {
+                val current = veteranRepository.getAllVeterans()
+                if (id == veteranId || current.any { it.id == id }) current else {
+                    veteranRepository.invalidate()
+                    veteranRepository.getAllVeterans()
+                }
+            }
+            val burials = async { loadBurials() }
+            veterans.await() to burials.await()
+        }
+        val veteran = veterans.first { it.id == id }
         val (links, paragraphs) = veteran.veteransInfo.partition { it.contains(LINK_MARKER) }
+        val language = contentLanguage.current()?.key ?: "ru"
+        val translation = veteran.translations[language]
+        val savedLinks = runCatching { editorial.links(veteran.id) }.getOrDefault(emptyMap())
+        val knownIds = veterans.map { it.id }.toSet()
+        val biography = buildList {
+            add(Triple("allInfo", veteran.allInfo, translation?.allInfo?.isNotBlank() == true))
+            add(Triple("baseInfo", veteran.baseInfo, translation?.baseInfo?.isNotBlank() == true))
+            paragraphs.forEach { add(Triple("paragraph", it, !translation?.veteransInfo.isNullOrEmpty())) }
+        }.filter { it.second.isNotBlank() }
+        val biographyLinks = biography.groupBy { it.second.trim() }.mapValues { (_, entries) ->
+            entries.flatMap { (field, source, translated) ->
+                savedLinks[if (translated) language else "ru"].orEmpty()
+                    .filter { it.field == field && it.validIn(source) && it.targetId in knownIds }
+                    .mapNotNull { it.afterEdit(source.trim()) }
+            }
+        }
         emit(
             DetailsUiState.Success(
                 veteran = veteran,
                 rewards = parseRewards(veteran.rewards).toPersistentList(),
-                paragraphs = (listOf(veteran.allInfo) + paragraphs)
-                    .map { it.trim() }
-                    .filter { it.isNotBlank() }
-                    .distinct()
-                    .toPersistentList(),
+                paragraphs = biographyLinks.keys.toPersistentList(),
+                biographyLinks = biographyLinks,
                 media = resolveMedia(links).toPersistentList(),
                 audio = audioFor(veteran),
                 burial = burials.firstOrNull { it.id == veteran.burialId && veteran.burialId.isNotBlank() }

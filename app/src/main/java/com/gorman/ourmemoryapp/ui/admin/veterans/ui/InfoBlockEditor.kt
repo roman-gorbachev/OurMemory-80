@@ -24,10 +24,14 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.InfoBlock
+import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiIntent
+import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiState
 
 @Composable
 fun InfoBlockEditor(
     block: InfoBlock,
+    editor: VeteranEditorUiState.Editing,
+    onIntent: (VeteranEditorUiIntent) -> Unit,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onChange: (InfoBlock) -> Unit,
@@ -43,12 +47,14 @@ fun InfoBlockEditor(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(12.dp)) {
             when (block) {
-                is InfoBlock.Paragraph -> OutlinedTextField(
+                is InfoBlock.Paragraph -> BiographyEditorField(
                     value = block.text,
                     onValueChange = { onChange(block.copy(text = it)) },
-                    label = { Text(text = stringResource(R.string.paragraph)) },
+                    field = "paragraph",
+                    label = R.string.paragraph,
                     minLines = PARAGRAPH_MIN_LINES,
-                    modifier = Modifier.fillMaxWidth()
+                    state = editor,
+                    onIntent = onIntent
                 )
                 is InfoBlock.Media -> {
                     AsyncImage(

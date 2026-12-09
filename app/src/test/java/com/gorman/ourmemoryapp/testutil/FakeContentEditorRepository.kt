@@ -25,6 +25,8 @@ class FakeContentEditorRepository(
         deletedVeteranIds += veteranId
     }
 
+    override suspend fun newVeteranId() = "new-veteran"
+
     override fun newBurialId() = NEW_BURIAL_ID
 
     override suspend fun saveBurial(burial: Burial) {
