@@ -149,6 +149,7 @@ private fun DetailsContent(
                     title = stringResource(R.string.biography),
                     paragraphs = state.paragraphs,
                     links = state.biographyLinks,
+                    formatBiography = true,
                     onVeteranClick = onVeteranClick
                 )
             }
