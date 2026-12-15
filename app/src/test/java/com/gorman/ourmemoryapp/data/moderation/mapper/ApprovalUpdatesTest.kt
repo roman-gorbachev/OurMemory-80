@@ -27,7 +27,6 @@ class ApprovalUpdatesTest {
     fun approvalAppendsTextAndSelectedPhotosAndMarksApproved() {
         val updates = approval(editedText = "  Письмо с фронта ", photos = listOf("https://a")).toUpdates(
             currentInfo = listOf("Абзац"),
-            reviewer = "admin@memory.by",
             reviewedAt = REVIEWED_AT
         )
 
@@ -36,7 +35,7 @@ class ApprovalUpdatesTest {
             updates["Veterans/veteran10/veteransInfo"]
         )
         assertEquals("approved", updates["Submissions/s1/status"])
-        assertEquals("admin@memory.by", updates["Submissions/s1/reviewedBy"])
+        assertEquals("", updates["Submissions/s1/reviewedBy"])
         assertEquals(REVIEWED_AT, updates["Submissions/s1/reviewedAt"])
     }
 
@@ -44,7 +43,6 @@ class ApprovalUpdatesTest {
     fun blankTextIsSkipped() {
         val updates = approval(editedText = "   ", photos = listOf("https://a", "https://b")).toUpdates(
             currentInfo = emptyList(),
-            reviewer = "",
             reviewedAt = REVIEWED_AT
         )
 

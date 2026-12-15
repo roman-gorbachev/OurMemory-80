@@ -127,7 +127,7 @@ class ModerationRemoteDataSourceImpl @Inject constructor(
 
     private fun rejectionUpdates(review: Review): Map<String, Any> = mapOf(
         "${review.submission}/status" to SubmissionStatusValues.REJECTED,
-        "${review.submission}/reviewedBy" to auth.currentUser?.email.orEmpty(),
+        "${review.submission}/reviewedBy" to "",
         "${review.submission}/reviewedAt" to ServerValue.TIMESTAMP,
         "${review.submission}/reply" to review.reply.trim()
     )
@@ -135,7 +135,6 @@ class ModerationRemoteDataSourceImpl @Inject constructor(
     private fun approvalUpdates(approval: SubmissionApproval, card: DataSnapshot) =
         approval.toUpdates(
             currentInfo = card.child(VETERANS_INFO).childrenAs<String>(),
-            reviewer = auth.currentUser?.email.orEmpty(),
             reviewedAt = ServerValue.TIMESTAMP
         )
 

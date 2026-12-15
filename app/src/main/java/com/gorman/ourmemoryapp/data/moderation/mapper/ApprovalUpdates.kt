@@ -8,7 +8,6 @@ import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.DESCRIPTION_SEPAR
 
 fun SubmissionApproval.toUpdates(
     currentInfo: List<String>,
-    reviewer: String,
     reviewedAt: Any
 ): Map<String, Any> {
     val submissionPath = "${DatabaseNodes.SUBMISSIONS}/${submission.id}"
@@ -18,7 +17,7 @@ fun SubmissionApproval.toUpdates(
     return mapOf(
         "${DatabaseNodes.VETERANS}/${VeteranKeys.forId(submission.veteranId)}/veteransInfo" to newInfo,
         "$submissionPath/status" to SubmissionStatusValues.APPROVED,
-        "$submissionPath/reviewedBy" to reviewer,
+        "$submissionPath/reviewedBy" to "",
         "$submissionPath/reviewedAt" to reviewedAt,
         "$submissionPath/reply" to reply.trim()
     )

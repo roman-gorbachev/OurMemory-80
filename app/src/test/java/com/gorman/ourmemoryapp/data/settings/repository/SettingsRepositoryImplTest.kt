@@ -1,6 +1,8 @@
 package com.gorman.ourmemoryapp.data.settings.repository
 
+import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.PreferencesSerializer
 import com.gorman.ourmemoryapp.domain.models.AppSettings
 import com.gorman.ourmemoryapp.domain.models.TextScale
 import com.gorman.ourmemoryapp.domain.models.ThemeMode
@@ -9,6 +11,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -23,9 +27,12 @@ class SettingsRepositoryImplTest {
     private val scope = CoroutineScope(SupervisorJob())
 
     private fun repository() = SettingsRepositoryImpl(
-        PreferenceDataStoreFactory.create(scope = scope) {
-            folder.newFile("settings.preferences_pb").also { it.delete() }
-        }
+        PreferenceDataStoreFactory.create(
+            storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) {
+                folder.root.resolve("settings.preferences_pb").toOkioPath()
+            },
+            scope = scope
+        )
     )
 
     @After

@@ -5,7 +5,9 @@ import com.gorman.ourmemoryapp.domain.models.ModerationDeniedException
 import com.gorman.ourmemoryapp.domain.models.ModerationStatus
 import com.gorman.ourmemoryapp.domain.models.Screen
 import com.gorman.ourmemoryapp.domain.models.Submission
+import com.gorman.ourmemoryapp.domain.models.SubmissionAnalysisInput
 import com.gorman.ourmemoryapp.domain.models.Veteran
+import com.gorman.ourmemoryapp.domain.repository.SubmissionAnalysisRepository
 import com.gorman.ourmemoryapp.testutil.FakeModerationRepository
 import com.gorman.ourmemoryapp.testutil.FakeVeteransRepository
 import com.gorman.ourmemoryapp.testutil.MainDispatcherRule
@@ -38,6 +40,9 @@ class SubmissionReviewViewModelTest {
     private fun viewModel(repository: FakeModerationRepository) = SubmissionReviewViewModel(
         savedStateHandle = SavedStateHandle(mapOf(Screen.AdminSubmissionScreen.SUBMISSION_ID_ARG to SUBMISSION_ID)),
         moderationRepository = repository,
+        analysisRepository = object : SubmissionAnalysisRepository {
+            override suspend fun analyze(input: SubmissionAnalysisInput) = error("Unexpected analysis request")
+        },
         veteransRepository = FakeVeteransRepository(listOf(Veteran(id = "10", name = "Окрестин Борис Семёнович")))
     )
 
