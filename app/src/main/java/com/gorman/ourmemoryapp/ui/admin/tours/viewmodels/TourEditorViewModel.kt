@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.domain.models.ContentLanguage
 import com.gorman.ourmemoryapp.domain.models.Screen
+import com.gorman.ourmemoryapp.domain.models.Tour
 import com.gorman.ourmemoryapp.domain.models.TourStopTranslation
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.ContentEditorRepository
@@ -47,13 +48,14 @@ class TourEditorViewModel @Inject constructor(
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
 
+    val edits = contentEditorRepository.editSession()
     private val tourId = savedStateHandle.get<String>(Screen.AdminTourEditorScreen.TOUR_ID_ARG).orEmpty()
     private val isNew = tourId.isEmpty()
     private val editedForm = MutableStateFlow<TourForm?>(null)
     private val status = MutableStateFlow(EditorStatus())
 
     private val loadedEditor = flow { emit(runCatching { loadEditor() }) }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), replay = 1)
+        .shareIn(viewModelScope, SharingStarted.Lazily, replay = 1)
 
     val uiState = observeTourEditorUiState().stateIn(
         scope = viewModelScope,
@@ -92,7 +94,13 @@ class TourEditorViewModel @Inject constructor(
         val form = if (isNew) {
             TourForm(id = contentEditorRepository.newTourId())
         } else {
-            toursRepository.getOriginalTours().first { it.id == tourId }.toForm()
+            edits?.let { session ->
+                val loaded = session.open("Tours/$tourId", Tour::class.java).first
+                val draft = loaded.toForm()
+                session.baseline(draft.toTour())
+                val stops = draft.stops.mapIndexed { index, stop -> stop.copy(sourceIndex = index) }
+                draft.copy(stops = stops.toPersistentList())
+            } ?: toursRepository.getOriginalTours().first { it.id == tourId }.toForm()
         }
         return LoadedEditor(form = form, burials = burials.toPersistentList())
     }
@@ -158,12 +166,26 @@ class TourEditorViewModel @Inject constructor(
     private fun save() {
         val form = currentForm() ?: return
         if (!form.isValid) return
-        runWrite { contentEditorRepository.saveTour(form.toTour()) }
+        runWrite {
+            if (edits == null) {
+                contentEditorRepository.saveTour(form.toTour())
+            } else {
+                edits.save("Tours/${form.id}", form.toTour(), stopIndices = form.stops.map { it.sourceIndex })
+                toursRepository.invalidate()
+            }
+        }
     }
 
     private fun delete() {
         if (isNew) return
-        runWrite { contentEditorRepository.deleteTour(tourId) }
+        runWrite {
+            if (edits == null) {
+                contentEditorRepository.deleteTour(tourId)
+            } else {
+                edits.delete("Tours/$tourId")
+                toursRepository.invalidate()
+            }
+        }
     }
 
     private fun runWrite(write: suspend () -> Unit) {

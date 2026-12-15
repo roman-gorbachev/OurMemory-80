@@ -68,6 +68,15 @@ class VeteranMigrationTest(unittest.TestCase):
         self.assertNotIn(REQUIRE_NUMERIC, result)
         self.assertEqual(result["Veterans"], self.snapshot["Veterans"])
 
+    def test_migration_versions(self):
+        self.snapshot["EditVersions"] = {"Veterans": {"veteran10": 3, "veteran4": 9, "veteran-old": 7}}
+        aliases, patch = migration(self.snapshot, True)
+        self.assertEqual(aliases["-old"], "11")
+        self.assertEqual(patch["EditVersions/Veterans/veteran-old"], 8)
+        self.assertEqual(patch["EditVersions/Veterans/veteran11"], 1)
+        self.assertEqual(patch["EditVersions/Veterans/veteran4"], 10)
+        self.assertEqual(migration(apply_patch(self.snapshot, patch), True), ({}, {}))
+
     def test_seed_does_not_move_legacy_profiles(self):
         self.snapshot.pop("VeteranIdSequence")
         self.assertEqual(migration(self.snapshot, False), ({}, {"VeteranIdSequence": 4}))

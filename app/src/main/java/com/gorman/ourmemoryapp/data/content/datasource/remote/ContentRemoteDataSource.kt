@@ -6,6 +6,7 @@ import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
 
 interface ContentRemoteDataSource {
+    fun editSession(): com.gorman.ourmemoryapp.data.content.EditSession? = null
     suspend fun saveVeteran(veteran: Veteran)
     suspend fun saveVeteran(veteran: Veteran, editorial: VeteranEditorial) = saveVeteran(veteran)
     suspend fun deleteVeteran(veteranId: String)

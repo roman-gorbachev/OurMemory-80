@@ -11,7 +11,8 @@ data class TourStopForm(
     val burialId: String,
     val text: String = "",
     val audioUrl: String = "",
-    val translations: ImmutableMap<ContentLanguage, TourStopTranslation> = persistentMapOf()
+    val translations: ImmutableMap<ContentLanguage, TourStopTranslation> = persistentMapOf(),
+    val sourceIndex: Int? = null
 ) {
     fun textIn(language: ContentLanguage?): TourStopTranslation =
         language?.let { translations[it] ?: TourStopTranslation() } ?: TourStopTranslation(text, audioUrl)

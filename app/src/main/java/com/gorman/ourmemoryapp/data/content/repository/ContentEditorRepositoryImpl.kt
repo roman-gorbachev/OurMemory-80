@@ -18,6 +18,8 @@ class ContentEditorRepositoryImpl @Inject constructor(
     private val toursRepository: ToursRepository
 ) : ContentEditorRepository {
 
+    override fun editSession() = remoteDataSource.editSession()
+
     override suspend fun saveVeteran(veteran: Veteran) {
         remoteDataSource.saveVeteran(veteran)
         veteransRepository.invalidate()

@@ -427,4 +427,10 @@
     <string name="veteran_color_blue">Сіні</string>
     <string name="veteran_color_yellow">Жоўты</string>
     <string name="veteran_color_error">Не ўдалося змяніць пазнаку</string>
+    <string name="submission_closed_msg">Заяўку ўжо разгледзеў іншы адміністратар</string>
+    <string name="edit_conflict">Выяўлены змены</string>
+    <string name="edit_original">Пры адкрыцці</string>
+    <string name="edit_local">Пакінуць маё значэнне</string>
+    <string name="edit_remote">Прыняць змену</string>
+    <string name="edit_back">Вярнуцца да рэдагавання</string>
 </resources>

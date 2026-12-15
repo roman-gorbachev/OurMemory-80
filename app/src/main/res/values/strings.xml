@@ -431,4 +431,10 @@
     <string name="veteran_color_blue">Синий</string>
     <string name="veteran_color_yellow">Жёлтый</string>
     <string name="veteran_color_error">Не удалось изменить пометку</string>
+    <string name="submission_closed_msg">Заявка уже обработана другим администратором</string>
+    <string name="edit_conflict">Обнаружены изменения</string>
+    <string name="edit_original">При открытии</string>
+    <string name="edit_local">Оставить моё значение</string>
+    <string name="edit_remote">Принять изменение</string>
+    <string name="edit_back">Вернуться к редактированию</string>
 </resources>

@@ -21,6 +21,8 @@ class ContentRemoteDataSourceImpl @Inject constructor(
     private val burials = root.child(DatabaseNodes.BURIALS)
     private val tours = root.child(DatabaseNodes.TOURS)
 
+    override fun editSession() = com.gorman.ourmemoryapp.data.content.EditSession(root)
+
     override suspend fun saveVeteran(veteran: Veteran) {
         veterans.child(VeteranKeys.forId(veteran.id)).setValue(veteran).await()
     }

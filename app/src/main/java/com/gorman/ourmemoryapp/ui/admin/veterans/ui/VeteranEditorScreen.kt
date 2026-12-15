@@ -52,6 +52,7 @@ fun VeteranEditorScreen(
     onBackClick: () -> Unit,
     veteranEditorViewModel: VeteranEditorViewModel = hiltViewModel()
 ) {
+    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(veteranEditorViewModel.edits)
     val state by veteranEditorViewModel.uiState.collectAsStateWithLifecycle()
     val current = state
 

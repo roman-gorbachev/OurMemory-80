@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gorman.ourmemoryapp.domain.models.Burial
 import com.gorman.ourmemoryapp.domain.models.Screen
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.ContentEditorRepository
@@ -36,13 +37,14 @@ class BurialEditorViewModel @Inject constructor(
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
 
+    val edits = contentEditorRepository.editSession()
     private val burialId = savedStateHandle.get<String>(Screen.AdminBurialEditorScreen.BURIAL_ID_ARG).orEmpty()
     private val isNew = burialId.isEmpty()
     private val editedForm = MutableStateFlow<BurialForm?>(null)
     private val status = MutableStateFlow(EditorStatus())
 
     private val loadedForm = flow { emit(runCatching { loadForm() }) }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), replay = 1)
+        .shareIn(viewModelScope, SharingStarted.Lazily, replay = 1)
 
     val uiState = observeBurialEditorUiState().stateIn(
         scope = viewModelScope,
@@ -76,7 +78,10 @@ class BurialEditorViewModel @Inject constructor(
             longitude = CemeteryLocation.LONGITUDE.toCoordinateText()
         )
     } else {
-        burialsRepository.getOriginalBurials().first { it.id == burialId }.toForm()
+        edits?.let { session ->
+            val loaded = session.open("Burials/$burialId", Burial::class.java).first
+            loaded.toForm().also { session.baseline(it.toBurial()) }
+        } ?: burialsRepository.getOriginalBurials().first { it.id == burialId }.toForm()
     }
 
     private fun observeBurialEditorUiState() = combine(loadedForm, editedForm, status) { result, form, status ->
@@ -120,7 +125,14 @@ class BurialEditorViewModel @Inject constructor(
         if (!form.isValid || status.value.isSaving || status.value.isUploading) return
         status.update { it.copy(isSaving = true, hasFailed = false) }
         viewModelScope.launch {
-            runCatching { contentEditorRepository.saveBurial(form.toBurial()) }
+            runCatching {
+                if (edits == null) {
+                    contentEditorRepository.saveBurial(form.toBurial())
+                } else {
+                    edits.save("Burials/${form.id}", form.toBurial())
+                    burialsRepository.invalidate()
+                }
+            }
                 .onSuccess { status.update { it.copy(isSaving = false, isClosed = true) } }
                 .onFailure { error ->
                     Log.e(LOG_TAG, "Failed to save burial ${form.id}", error)

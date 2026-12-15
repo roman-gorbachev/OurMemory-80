@@ -23,8 +23,9 @@ def records(raw):
 def migration(data, include_existing):
     veterans = records(data.get("Veterans"))
     aliases = records(data.get("VeteranIdAliases"))
+    versions = records(data.get("EditVersions", {}).get("Veterans"))
     highest = max([data.get("VeteranIdSequence", 0), *(
-        int(key[7:]) for key in veterans if key.startswith("veteran") and ID.fullmatch(key[7:])
+        int(key[7:]) for key in veterans.keys() | versions.keys() if key.startswith("veteran") and ID.fullmatch(key[7:])
     )])
     changes = {}
     mapping = {}
@@ -87,6 +88,13 @@ def migration(data, include_existing):
         changes[REQUIRE_NUMERIC] = True
     if data.get("VeteranIdSequence") != highest:
         changes["VeteranIdSequence"] = highest
+    touched = {path.split("/")[1] for path in changes
+               if path.startswith(("Veterans/", "VeteranBiographyLinks/"))}
+    for key in touched:
+        previous = versions.get(key, 0)
+        if type(previous) is not int or not 0 <= previous < MAX_ID:
+            raise ValueError(f"Bad version for {key}")
+        changes[f"EditVersions/Veterans/{key}"] = previous + 1
     return mapping, changes
 
 
@@ -177,6 +185,13 @@ def main():
             raise RuntimeError("Expected the backup produced by the live migration")
         _, patch = migration(backup, not args.seed_only)
         restore = {path: value_at(backup, path) for path in patch}
+        current = request()
+        for path in list(restore):
+            if path.startswith("EditVersions/"):
+                revision = max(value_at(current, path) or 0, patch[path])
+                if revision >= MAX_ID:
+                    raise ValueError(f"Version exhausted: {path}")
+                restore[path] = revision + 1
         if restore:
             request("PATCH", value=restore)
         verify_patch(request(), restore)

@@ -5,8 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.domain.models.BiographyLink
-import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.Screen
+import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.ContentEditorRepository
 import com.gorman.ourmemoryapp.domain.repository.MediaRepository
@@ -48,6 +48,7 @@ class VeteranEditorViewModel @Inject constructor(
     private val mediaRepository: MediaRepository
 ) : ViewModel() {
 
+    val edits = contentEditorRepository.editSession()
     private val veteranId =
         savedStateHandle.get<String>(Screen.AdminVeteranEditorScreen.VETERAN_ID_ARG).orEmpty()
     private val isNew = veteranId.isEmpty()
@@ -56,7 +57,7 @@ class VeteranEditorViewModel @Inject constructor(
     private val status = MutableStateFlow(EditorStatus())
 
     private val loadedEditor = flow { emit(runCatching { loadEditor() }) }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), replay = 1)
+        .shareIn(viewModelScope, SharingStarted.Lazily, replay = 1)
 
     val uiState = observeVeteranEditorUiState().stateIn(
         scope = viewModelScope,
@@ -162,7 +163,12 @@ class VeteranEditorViewModel @Inject constructor(
         val form = if (isNew) {
             VeteranForm()
         } else {
-            veterans.first { it.id == id }.toForm().copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
+            edits?.let { session ->
+                val (model, metadata) = session.open("Veterans/veteran$id", Veteran::class.java, id)
+                model.toForm().copy(editorial = requireNotNull(metadata)).also {
+                    session.baseline(it.toVeteran(), metadata)
+                }
+            } ?: veterans.first { it.id == id }.toForm().copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
         }
         return LoadedEditor(form = form, burials = burials.map { it.toExternalModel() }.toPersistentList(), veterans = veterans)
     }
@@ -225,7 +231,7 @@ class VeteranEditorViewModel @Inject constructor(
         if (!form.isValid) return
         runWrite {
             val veteran = form.copy(id = ensureId()).toVeteran()
-            contentEditorRepository.saveVeteran(veteran, form.editorial.copy(links = form.editorial.links.mapValues { (language, links) ->
+            val metadata = form.editorial.copy(links = form.editorial.links.mapValues { (language, links) ->
                 val translation = veteran.translations[language]
                 links.mapNotNull { link ->
                     val sources = when (link.field) {
@@ -236,7 +242,13 @@ class VeteranEditorViewModel @Inject constructor(
                     val source = sources.firstOrNull { it == link.text || it == link.text.trim() }
                     source?.let(link::afterEdit)
                 }
-            }.filterValues { it.isNotEmpty() }))
+            }.filterValues { it.isNotEmpty() })
+            if (edits == null) {
+                contentEditorRepository.saveVeteran(veteran, metadata)
+            } else {
+                edits.save("Veterans/veteran${veteran.id}", veteran, metadata)
+                veteransRepository.invalidate()
+            }
         }
     }
 
@@ -265,7 +277,14 @@ class VeteranEditorViewModel @Inject constructor(
     private fun delete() {
         if (isNew) return
         val id = currentForm()?.id ?: return
-        runWrite { contentEditorRepository.deleteVeteran(id) }
+        runWrite {
+            if (edits == null) {
+                contentEditorRepository.deleteVeteran(id)
+            } else {
+                edits.delete("Veterans/veteran$id", id)
+                veteransRepository.invalidate()
+            }
+        }
     }
 
     private fun runWrite(write: suspend () -> Unit) {

@@ -23,17 +23,21 @@
       "Veterans": {
         ".read": true,
         "$key": {
-          ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && (data.exists() || (!root.child('OurMemory/VeteranNumericIdsRequired').exists() && !root.child('OurMemory/VeteranIdAliases/' + newData.child('id').val()).exists()) || ($key.matches(/^veteran[1-9][0-9]*$/) && newData.child('id').isString() && $key === 'veteran' + newData.child('id').val()))",
+          ".write": "(auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && (data.exists() || (!root.child('OurMemory/VeteranNumericIdsRequired').exists() && !root.child('OurMemory/VeteranIdAliases/' + newData.child('id').val()).exists()) || ($key.matches(/^veteran[1-9][0-9]*$/) && newData.child('id').isString() && $key === 'veteran' + newData.child('id').val()))) && auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.parent().parent().child('EditVersions/Veterans/' + $key).val() === (root.child('OurMemory').child('EditVersions/Veterans/' + $key).exists() ? root.child('OurMemory').child('EditVersions/Veterans/' + $key).val() : 0) + 1 && (data.exists() || (newData.exists() && !root.child('OurMemory/EditVersions/Veterans/' + $key).exists()))",
           ".validate": "newData.child('id').exists() && (newData.child('id').val() === data.child('id').val() || $key === 'veteran' + newData.child('id').val())"
         }
       },
       "Burials": {
         ".read": true,
-        ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()"
+        "$key": {
+          ".write": "(auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()) && auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.parent().parent().child('EditVersions/Burials/' + $key).val() === (root.child('OurMemory').child('EditVersions/Burials/' + $key).exists() ? root.child('OurMemory').child('EditVersions/Burials/' + $key).val() : 0) + 1 && (data.exists() || (newData.exists() && !root.child('OurMemory/EditVersions/Burials/' + $key).exists()))"
+        }
       },
       "Tours": {
         ".read": true,
-        ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()"
+        "$key": {
+          ".write": "(auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()) && auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.parent().parent().child('EditVersions/Tours/' + $key).val() === (root.child('OurMemory').child('EditVersions/Tours/' + $key).exists() ? root.child('OurMemory').child('EditVersions/Tours/' + $key).val() : 0) + 1 && (data.exists() || (newData.exists() && !root.child('OurMemory/EditVersions/Tours/' + $key).exists()))"
+        }
       },
       "Candles": {
         ".read": true,
@@ -45,7 +49,7 @@
       "Submissions": {
         ".read": "auth != null && (root.child('OurMemory/Admins/' + auth.uid).exists() || (query.orderByChild === 'authorUid' && query.equalTo === auth.uid))",
         "$submissionId": {
-          ".write": "auth != null && (!data.exists() || root.child('OurMemory/Admins/' + auth.uid).exists()) && !root.child('OurMemory/VeteranMigrationInProgress').exists() && (!newData.child('veteranId').exists() || newData.child('veteranId').val() === '' || !root.child('OurMemory/VeteranIdAliases/' + newData.child('veteranId').val()).exists())",
+          ".write": "(auth != null && (!data.exists() || root.child('OurMemory/Admins/' + auth.uid).exists()) && !root.child('OurMemory/VeteranMigrationInProgress').exists() && (!newData.child('veteranId').exists() || newData.child('veteranId').val() === '' || !root.child('OurMemory/VeteranIdAliases/' + newData.child('veteranId').val()).exists())) && newData.exists() && ((!data.exists() && newData.child('status').val() === 'pending') || (auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && data.child('status').val() === 'pending' && newData.child('id').val() === $submissionId && data.child('id').val() === $submissionId && newData.child('veteranId').val() === data.child('veteranId').val() && newData.child('authorUid').val() === data.child('authorUid').val() && newData.child('reviewedAt').val() === now && newData.child('reply').isString() && newData.child('reviewedBy').isString() && !root.child('OurMemory/ReviewReceipts/' + $submissionId).exists() && newData.parent().parent().child('ReviewReceipts/' + $submissionId).child('reviewerUid').val() === auth.uid && (newData.child('status').val() === 'rejected' || (newData.child('status').val() === 'approved' && root.child('OurMemory/Veterans').child(('veteran' + data.child('veteranId').val())).exists() && newData.parent().parent().child('Veterans').child(('veteran' + data.child('veteranId').val())).exists() && newData.parent().parent().child('EditVersions/Veterans/' + ('veteran' + data.child('veteranId').val())).val() === (root.child('OurMemory').child('EditVersions/Veterans/' + ('veteran' + data.child('veteranId').val())).exists() ? root.child('OurMemory').child('EditVersions/Veterans/' + ('veteran' + data.child('veteranId').val())).val() : 0) + 1))))",
           ".validate": "root.child('OurMemory/Admins/' + auth.uid).exists() || (newData.hasChildren(['id', 'veteranId', 'text', 'contact', 'status', 'createdAt']) && newData.child('id').val() === $submissionId && newData.child('authorUid').val() === auth.uid && newData.child('status').val() === 'pending' && newData.child('text').isString() && newData.child('text').val().length <= 5000 && newData.child('createdAt').val() === now)"
         },
         ".indexOn": [
@@ -78,22 +82,25 @@
       },
       "VeteranAdminNotes": {
         ".read": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()",
-        ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists()",
         "$key": {
           "color": {
-            ".validate": "newData.val() === 'green' || newData.val() === 'red' || newData.val() === 'blue' || newData.val() === 'yellow'"
+            ".validate": "newData.val() === 'green' || newData.val() === 'red' || newData.val() === 'blue' || newData.val() === 'yellow'",
+            ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && root.child('OurMemory/Veterans/' + $key).exists()"
           },
           "comment": {
             ".validate": "newData.isString()"
           },
           "$other": {
             ".validate": false
-          }
+          },
+          ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.parent().parent().child('EditVersions/Veterans/' + $key).val() === (root.child('OurMemory').child('EditVersions/Veterans/' + $key).exists() ? root.child('OurMemory').child('EditVersions/Veterans/' + $key).val() : 0) + 1"
         }
       },
       "VeteranBiographyLinks": {
         ".read": true,
-        ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists()"
+        "$key": {
+          ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.parent().parent().child('EditVersions/Veterans/' + $key).val() === (root.child('OurMemory').child('EditVersions/Veterans/' + $key).exists() ? root.child('OurMemory').child('EditVersions/Veterans/' + $key).val() : 0) + 1"
+        }
       },
       "VeteranIdAliases": {
         ".read": true
@@ -102,6 +109,39 @@
         ".read": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()",
         ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.exists()",
         ".validate": "data.isNumber() && newData.isNumber() && newData.val() === data.val() + 1 && newData.val() <= 9007199254740991"
+      },
+      "EditVersions": {
+        ".read": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()",
+        "Veterans": {
+          "$key": {
+            ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.isNumber() && newData.val() <= 9007199254740991 && newData.val() === (data.exists() ? data.val() : 0) + 1 && (root.child('OurMemory/Veterans/' + $key).exists() || newData.parent().parent().parent().child('Veterans/' + $key).exists())"
+          }
+        },
+        "Burials": {
+          "$key": {
+            ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.isNumber() && newData.val() <= 9007199254740991 && newData.val() === (data.exists() ? data.val() : 0) + 1 && (root.child('OurMemory/Burials/' + $key).exists() || newData.parent().parent().parent().child('Burials/' + $key).exists())"
+          }
+        },
+        "Tours": {
+          "$key": {
+            ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && newData.isNumber() && newData.val() <= 9007199254740991 && newData.val() === (data.exists() ? data.val() : 0) + 1 && (root.child('OurMemory/Tours/' + $key).exists() || newData.parent().parent().parent().child('Tours/' + $key).exists())"
+          }
+        }
+      },
+      "ReviewReceipts": {
+        ".read": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()",
+        "$submissionId": {
+          ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists() && !root.child('OurMemory/VeteranMigrationInProgress').exists() && !data.exists() && newData.exists() && root.child('OurMemory/Submissions/' + $submissionId + '/status').val() === 'pending' && (newData.parent().parent().child('Submissions/' + $submissionId + '/status').val() === 'approved' || newData.parent().parent().child('Submissions/' + $submissionId + '/status').val() === 'rejected') && newData.child('reviewerUid').val() === auth.uid && newData.child('operationId').isString() && newData.child('operationId').val().length === 36",
+          "operationId": {
+            ".validate": true
+          },
+          "reviewerUid": {
+            ".validate": true
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     }
   }

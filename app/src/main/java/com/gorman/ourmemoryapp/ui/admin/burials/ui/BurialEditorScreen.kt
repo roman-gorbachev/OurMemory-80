@@ -53,6 +53,7 @@ fun BurialEditorScreen(
     onBackClick: () -> Unit,
     burialEditorViewModel: BurialEditorViewModel = hiltViewModel()
 ) {
+    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(burialEditorViewModel.edits)
     val state by burialEditorViewModel.uiState.collectAsStateWithLifecycle()
     val current = state
 

@@ -10,6 +10,7 @@ import com.gorman.ourmemoryapp.domain.models.Submission
 import com.gorman.ourmemoryapp.domain.models.SubmissionAnalysis
 import com.gorman.ourmemoryapp.domain.models.SubmissionAnalysisInput
 import com.gorman.ourmemoryapp.domain.models.SubmissionApproval
+import com.gorman.ourmemoryapp.domain.models.SubmissionClosedException
 import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat
 import com.gorman.ourmemoryapp.domain.repository.ModerationRepository
@@ -187,7 +188,9 @@ class SubmissionReviewViewModel @Inject constructor(
                 .onSuccess { form.update { it.copy(isProcessing = false, isFinished = true) } }
                 .onFailure { error ->
                     Log.e(LOG_TAG, "Failed to moderate submission $submissionId", error)
-                    val failure = if (error is ModerationDeniedException) {
+                    val failure = if (error is SubmissionClosedException) {
+                        ReviewFailure.CLOSED
+                    } else if (error is ModerationDeniedException) {
                         ReviewFailure.NO_PERMISSION
                     } else {
                         ReviewFailure.NETWORK
