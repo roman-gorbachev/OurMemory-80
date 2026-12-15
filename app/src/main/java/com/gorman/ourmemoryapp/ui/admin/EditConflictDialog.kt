@@ -15,9 +15,14 @@ import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.data.content.EditSession
 
 @Composable
-fun EditConflictDialog(session: EditSession?) {
+fun EditConflictDialog(session: EditSession?, saving: Boolean) {
+    val values = session?.conflict?.collectAsStateWithLifecycle()?.value
+    if (saving && values == null) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = {}) {
+            androidx.compose.material3.CircularProgressIndicator()
+        }
+    }
     if (session == null) return
-    val values by session.conflict.collectAsStateWithLifecycle()
     val (original, local, remote) = values ?: return
     AlertDialog(
         onDismissRequest = { session.choose(null) },

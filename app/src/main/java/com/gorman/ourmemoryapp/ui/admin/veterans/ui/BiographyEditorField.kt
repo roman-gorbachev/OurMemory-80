@@ -38,7 +38,7 @@ fun BiographyEditorField(
     OutlinedTextField(
         value = current,
         onValueChange = {
-            input = it;
+            input = it
         if (it.text != value) onValueChange(it.text)
         },
         label = { Text(stringResource(label)) },
@@ -50,7 +50,7 @@ fun BiographyEditorField(
     TextButton(
         enabled = !state.isSaving && !current.selection.collapsed,
         onClick = {
-            selected = current.selection;
+            selected = current.selection
         search = ""
         }
     ) { Text(stringResource(R.string.add_veteran_link)) }

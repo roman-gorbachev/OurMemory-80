@@ -190,7 +190,7 @@ private fun VeteranColorMenu(color: String?, onColor: (String?) -> Unit) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.veteran_color_none)) },
                 onClick = {
-                    expanded = false;
+                    expanded = false
                 onColor(null)
                 }
             )
@@ -198,7 +198,7 @@ private fun VeteranColorMenu(color: String?, onColor: (String?) -> Unit) {
                 DropdownMenuItem(
                     text = { Text(stringResource(item.first)) },
                     onClick = {
-                        expanded = false;
+                        expanded = false
                     onColor(key)
                     }
                 )

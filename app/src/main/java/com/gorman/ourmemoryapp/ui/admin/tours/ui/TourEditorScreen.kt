@@ -50,9 +50,12 @@ fun TourEditorScreen(
     onBackClick: () -> Unit,
     tourEditorViewModel: TourEditorViewModel = hiltViewModel()
 ) {
-    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(tourEditorViewModel.edits)
     val state by tourEditorViewModel.uiState.collectAsStateWithLifecycle()
     val current = state
+    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(
+        tourEditorViewModel.edits,
+        saving = (current as? TourEditorUiState.Editing)?.isSaving == true
+    )
 
     LaunchedEffect(current) {
         if ((current as? TourEditorUiState.Editing)?.isClosed == true) onBackClick()

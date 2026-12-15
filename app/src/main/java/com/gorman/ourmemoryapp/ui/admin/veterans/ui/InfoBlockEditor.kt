@@ -32,8 +32,7 @@ fun InfoBlockEditor(
     block: InfoBlock,
     editor: VeteranEditorUiState.Editing,
     onIntent: (VeteranEditorUiIntent) -> Unit,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
+    moves: IntRange,
     onChange: (InfoBlock) -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit
@@ -76,14 +75,14 @@ fun InfoBlockEditor(
                 }
             }
             Row {
-                IconButton(onClick = { onMove(-1) }, enabled = canMoveUp) {
+                IconButton(onClick = { onMove(-1) }, enabled = -1 in moves) {
                     Icon(
                         painter = painterResource(R.drawable.keyboard_arrow_up),
                         contentDescription = stringResource(R.string.move_up),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = { onMove(1) }, enabled = canMoveDown) {
+                IconButton(onClick = { onMove(1) }, enabled = 1 in moves) {
                     Icon(
                         painter = painterResource(R.drawable.keyboard_arrow_down),
                         contentDescription = stringResource(R.string.move_down),

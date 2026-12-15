@@ -52,9 +52,12 @@ fun VeteranEditorScreen(
     onBackClick: () -> Unit,
     veteranEditorViewModel: VeteranEditorViewModel = hiltViewModel()
 ) {
-    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(veteranEditorViewModel.edits)
     val state by veteranEditorViewModel.uiState.collectAsStateWithLifecycle()
     val current = state
+    com.gorman.ourmemoryapp.ui.admin.EditConflictDialog(
+        veteranEditorViewModel.edits,
+        saving = (current as? VeteranEditorUiState.Editing)?.isSaving == true
+    )
 
     LaunchedEffect(current) {
         if ((current as? VeteranEditorUiState.Editing)?.isClosed == true) onBackClick()
@@ -185,8 +188,7 @@ private fun LazyListScope.infoBlocks(
             block = block,
             editor = state,
             onIntent = onUiIntent,
-            canMoveUp = index > 0,
-            canMoveDown = index < blocks.lastIndex,
+            moves = -index..(blocks.lastIndex - index),
             onChange = { onUiIntent(VeteranEditorUiIntent.OnBlockChange(index, it)) },
             onMove = { onUiIntent(VeteranEditorUiIntent.OnBlockMove(index, it)) },
             onRemove = { onUiIntent(VeteranEditorUiIntent.OnBlockRemove(index)) }
