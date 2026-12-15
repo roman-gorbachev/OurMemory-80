@@ -5,6 +5,7 @@ import com.gorman.ourmemoryapp.domain.models.SubmissionApproval
 import kotlinx.coroutines.flow.Flow
 
 interface ModerationRemoteDataSource {
+    val reviewerUid: String? get() = null
     fun observeSubmissions(): Flow<List<SubmissionDto>>
     suspend fun resolvePhotoUrl(photoPath: String): String
     suspend fun approve(approval: SubmissionApproval)

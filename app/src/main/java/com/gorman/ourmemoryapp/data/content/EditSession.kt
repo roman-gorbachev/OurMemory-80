@@ -13,6 +13,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.tasks.await
 
+private val stopLanguages = setOf("be", "en", "zh")
+
 class EditSession(private val root: DatabaseReference) {
     private val auth = FirebaseAuth.getInstance()
     private val owner = auth.currentUser?.uid
@@ -133,30 +135,6 @@ class EditSession(private val root: DatabaseReference) {
         return changes
     }
 
-    private fun preserveStops(local: MutableMap<String, JsonElement>, indices: List<Int?>) {
-        val raw = original["stops"]?.asJsonArray ?: return
-        val stops = local["stops"]?.asJsonArray ?: return
-        indices.forEachIndexed { index, source ->
-            if (source != null) {
-                val prior = raw[source].asJsonObject.deepCopy()
-                val edited = stops[index].asJsonObject
-                val texts = prior.getAsJsonObject("translations") ?: com.google.gson.JsonObject()
-                LANGUAGES.filterNot { it == "ru" }.forEach { language ->
-                    val translation = texts.getAsJsonObject(language) ?: com.google.gson.JsonObject()
-                    translation.remove("text")
-                    translation.remove("audioUrl")
-                    edited.getAsJsonObject("translations")?.getAsJsonObject(language)?.entrySet()?.forEach {
-                        translation.add(it.key, it.value)
-                    }
-                    if (translation.size() > 0) texts.add(language, translation) else texts.remove(language)
-                }
-                prior.add("translations", texts)
-                edited.entrySet().filterNot { it.key == "translations" }.forEach { prior.add(it.key, it.value) }
-                stops.set(index, prior)
-            }
-        }
-    }
-
     suspend fun save(
         path: String,
         model: Any,
@@ -178,13 +156,19 @@ class EditSession(private val root: DatabaseReference) {
             root.updateChildren(creation).await()
             return
         }
-        val draft = fields(model, metadata).toMutableMap()
-        if (draft["stops"] != initial["stops"] && stopIndices.isNotEmpty()) preserveStops(draft, stopIndices)
+        val source = fields(model, metadata)
+        val draft = source.toMutableMap()
+        if (draft["stops"] != initial["stops"] && stopIndices.isNotEmpty()) {
+            draft["stops"] = source.getValue("stops").deepCopy()
+            preserveStops(draft, stopIndices, original["stops"])
+        }
         repeat(MAX_ATTEMPTS) {
             val (before, snapshot, editorial) = read(path, id.takeIf { metadata != null })
             check(before >= revision && snapshot.child("id").value == original["id"]?.asString)
             val latest = fields(requireNotNull(snapshot.value), editorial)
-            val changes = merge(draft, latest).mapKeys { (key, _) ->
+            val merged = merge(draft, latest).toMutableMap()
+            rebaseStops(merged, source, latest, stopIndices)
+            val changes = merged.mapKeys { (key, _) ->
                 when {
                     key == "comment" -> "${VeteranEditorialDataSource.notePath(id)}/comment"
                     key.startsWith("links/") -> VeteranEditorialDataSource.linksPath(id) + key.removePrefix("links")
@@ -195,6 +179,26 @@ class EditSession(private val root: DatabaseReference) {
             if (changes.isEmpty() || commit(path, changes, before)) return
         }
         error("Concurrent edits")
+    }
+
+    private fun rebaseStops(
+        merged: MutableMap<String, Any?>,
+        source: Map<String, JsonElement>,
+        latest: Map<String, JsonElement>,
+        stopIndices: List<Int?>
+    ) {
+        if ("stops" in merged && latest["stops"] != original["stops"]) {
+            val rebased = source.toMutableMap()
+            rebased["stops"] = source.getValue("stops").deepCopy()
+            val indices = StopSources.rebase(stopIds(original), stopIds(latest), stopIndices)
+            preserveStops(rebased, indices, latest["stops"])
+            val stops = rebased.getValue("stops")
+            if (stops == latest["stops"]) {
+                merged.remove("stops")
+            } else {
+                merged["stops"] = gson.fromJson(stops, Any::class.java)
+            }
+        }
     }
 
     private suspend fun commit(path: String, changes: Map<String, Any?>, before: Long): Boolean =
@@ -228,4 +232,35 @@ private fun editGroup(key: String): String = when (key.substringAfterLast('/')) 
     "category", "secondaryCategory" -> "categories"
     "baseInfo", "allInfo", "veteransInfo" -> "links/" + key.substringAfter('/', "ru").substringBefore('/')
     else -> key
+}
+
+private fun stopIds(values: Map<String, JsonElement>) =
+    values.getValue("stops").asJsonArray.map { it.asJsonObject.get("burialId").asString }
+
+private fun preserveStops(
+    local: MutableMap<String, JsonElement>,
+    indices: List<Int?>,
+    sourceStops: JsonElement?
+) {
+    val raw = sourceStops?.asJsonArray ?: return
+    val stops = local["stops"]?.asJsonArray ?: return
+    indices.forEachIndexed { index, source ->
+        if (source != null) {
+            val prior = raw[source].asJsonObject.deepCopy()
+            val edited = stops[index].asJsonObject
+            val texts = prior.getAsJsonObject("translations") ?: com.google.gson.JsonObject()
+            stopLanguages.forEach { language ->
+                val translation = texts.getAsJsonObject(language) ?: com.google.gson.JsonObject()
+                translation.remove("text")
+                translation.remove("audioUrl")
+                edited.getAsJsonObject("translations")?.getAsJsonObject(language)?.entrySet()?.forEach {
+                    translation.add(it.key, it.value)
+                }
+                if (translation.size() > 0) texts.add(language, translation) else texts.remove(language)
+            }
+            prior.add("translations", texts)
+            edited.entrySet().filterNot { it.key == "translations" }.forEach { prior.add(it.key, it.value) }
+            stops.set(index, prior)
+        }
+    }
 }

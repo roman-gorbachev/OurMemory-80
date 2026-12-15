@@ -17,6 +17,8 @@ class ModerationRepositoryImpl @Inject constructor(
     private val veteransRepository: VeteransRepository
 ) : ModerationRepository {
 
+    override val reviewerUid get() = remoteDataSource.reviewerUid
+
     override fun observeSubmissions() = remoteDataSource.observeSubmissions().map { items ->
         items.filter { it.id.isNotBlank() }
             .map { it.toDomain() }

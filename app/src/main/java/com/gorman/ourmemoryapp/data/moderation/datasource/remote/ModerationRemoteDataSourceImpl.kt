@@ -12,6 +12,7 @@ import com.gorman.ourmemoryapp.data.firebase.EditVersion
 import com.gorman.ourmemoryapp.data.firebase.VeteranKeys
 import com.gorman.ourmemoryapp.data.firebase.childrenAs
 import com.gorman.ourmemoryapp.data.firebase.observeValue
+import com.gorman.ourmemoryapp.data.moderation.PendingReviews
 import com.gorman.ourmemoryapp.data.moderation.mapper.toUpdates
 import com.gorman.ourmemoryapp.data.moderation.model.SubmissionDto
 import com.gorman.ourmemoryapp.data.moderation.model.SubmissionStatusValues
@@ -22,7 +23,6 @@ import com.gorman.ourmemoryapp.domain.models.SubmissionClosedException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
-import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -35,18 +35,14 @@ class ModerationRemoteDataSourceImpl @Inject constructor(
 
     private val submissionsReference = root.child(DatabaseNodes.SUBMISSIONS)
 
+    override val reviewerUid get() = auth.currentUser?.uid
+
     override fun observeSubmissions() = submissionsReference.observeValue().map { it.childrenAs<SubmissionDto>() }
 
     override suspend fun resolvePhotoUrl(photoPath: String) =
         storage.getReference(photoPath).downloadUrl.await().toString()
 
-    private var lastRequest: Pair<List<Any>, String>? = null
-
-    @Synchronized
-    private fun operationId(key: List<Any>): String {
-        lastRequest?.takeIf { it.first == key }?.let { return it.second }
-        return UUID.randomUUID().toString().also { lastRequest = key to it }
-    }
+    private val pending = PendingReviews()
 
     override suspend fun approve(approval: SubmissionApproval) {
         decide(approval.submission.id, approval.reply, approval)
@@ -59,13 +55,16 @@ class ModerationRemoteDataSourceImpl @Inject constructor(
     private suspend fun decide(id: String, reply: String, approval: SubmissionApproval?) {
         require(id.isNotBlank())
         val uid = auth.currentUser?.uid ?: throw ModerationDeniedException()
-        val operation = operationId(listOf(uid, id, approval ?: reply))
+        val operation = pending.operation(uid, id, approval ?: reply)
         val receipt = "ReviewReceipts/$id"
         val submission = "${DatabaseNodes.SUBMISSIONS}/$id"
         val veteran = approval?.submission?.veteranId?.let { "${DatabaseNodes.VETERANS}/${VeteranKeys.forId(it)}" }
         val review = Review(id, uid, operation, receipt, submission, veteran, approval, reply)
         repeat(MAX_ATTEMPTS) {
-            if (completed(review) || submit(review)) return
+            if (completed(review) || submit(review)) {
+                pending.finish(id, operation)
+                return
+            }
         }
         error("Concurrent edits")
     }

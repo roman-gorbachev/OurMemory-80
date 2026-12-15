@@ -44,6 +44,7 @@ class SubmissionReviewViewModel @Inject constructor(
     private val analysisRepository: SubmissionAnalysisRepository
 ) : ViewModel() {
 
+    private val reviewerUid = moderationRepository.reviewerUid
     private val submissionId = savedStateHandle.get<String>(Screen.AdminSubmissionScreen.SUBMISSION_ID_ARG).orEmpty()
     private val form = MutableStateFlow(ReviewForm())
 
@@ -184,7 +185,10 @@ class SubmissionReviewViewModel @Inject constructor(
         if (form.value.isProcessing) return
         form.update { it.copy(isProcessing = true, failure = null) }
         viewModelScope.launch {
-            runCatching { decision() }
+            runCatching {
+                if (moderationRepository.reviewerUid != reviewerUid) throw ModerationDeniedException()
+                decision()
+            }
                 .onSuccess { form.update { it.copy(isProcessing = false, isFinished = true) } }
                 .onFailure { error ->
                     Log.e(LOG_TAG, "Failed to moderate submission $submissionId", error)
