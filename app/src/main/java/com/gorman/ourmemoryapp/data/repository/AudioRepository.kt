@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.flow
 import javax.inject.Inject
 
 class AudioRepository @Inject constructor(
-    @ApplicationContext context: Context
+    @ApplicationContext private val context: Context
 ) {
     private val _playbackState = MutableStateFlow(AudioPlaybackState())
     val playbackState = _playbackState.asStateFlow()
@@ -46,26 +46,44 @@ class AudioRepository @Inject constructor(
         }
 
         override fun onPlayerError(error: PlaybackException) {
-            Log.e(LOG_TAG, "Error playing audio", error)
+            Log.e(LOG_TAG, "Error playing audio " + error.javaClass.simpleName)
             _playbackState.value = AudioPlaybackState()
         }
     }
 
-    private val controllerFuture = MediaController.Builder(
-        context,
-        SessionToken(context, ComponentName(context, PlaybackService::class.java))
-    ).buildAsync().also { future ->
+    private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    private var released = false
+
+    private fun connect() {
+        if (controllerFuture != null || released) return
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        controllerFuture = future
         future.addListener(
             {
-                runCatching { future.get() }
-                    .onSuccess(::onControllerConnected)
-                    .onFailure { Log.e(LOG_TAG, "Failed to connect to playback service", it) }
+                if (!released && controllerFuture === future) {
+                    runCatching { future.get() }
+                        .onSuccess(::onControllerConnected)
+                        .onFailure {
+                            pendingCommands.clear()
+                            controllerFuture = null
+                            _playbackState.value = AudioPlaybackState()
+                        }
+                }
             },
             ContextCompat.getMainExecutor(context)
         )
     }
 
     fun playAudio(audioItem: AudioItem) {
+        if (released) return
+        pendingCommands.clear()
+        controller?.takeUnless { it.isConnected }?.let {
+            it.removeListener(playerListener)
+            controllerFuture?.let { future -> MediaController.releaseFuture(future) }
+            controllerFuture = null
+            controller = null
+        }
         _playbackState.value = AudioPlaybackState(isPlaying = true, currentAudio = audioItem)
         withController {
             it.setMediaItem(audioItem.toMediaItem())
@@ -107,11 +125,16 @@ class AudioRepository @Inject constructor(
     }
 
     fun release() {
-        val ownsPlayback = controller?.currentMediaItem?.mediaId == _playbackState.value.currentAudio?.id
+        val ownsPlayback = controller != null && _playbackState.value.currentAudio?.id != null &&
+            controller?.currentMediaItem?.mediaId == _playbackState.value.currentAudio?.id
         if (ownsPlayback) stopAudio()
         controller?.removeListener(playerListener)
         pendingCommands.clear()
-        MediaController.releaseFuture(controllerFuture)
+        released = true
+        controller = null
+        controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
+        _playbackState.value = AudioPlaybackState()
     }
 
     private fun onControllerConnected(connected: MediaController) {
@@ -122,7 +145,12 @@ class AudioRepository @Inject constructor(
     }
 
     private fun withController(command: (MediaController) -> Unit) {
-        controller?.let(command) ?: pendingCommands.add(command)
+        if (released) return
+        controller?.let(command) ?: run {
+            if (pendingCommands.size == MAX_COMMANDS) pendingCommands.removeAt(1)
+            pendingCommands.add(command)
+            connect()
+        }
     }
 
     private fun AudioItem.toMediaItem() = MediaItem.Builder()
@@ -137,6 +165,7 @@ class AudioRepository @Inject constructor(
         .build()
 
     companion object {
+        private const val MAX_COMMANDS = 16
         private const val LOG_TAG = "AudioRepository"
         private const val POSITION_UPDATE_MILLIS = 500L
     }

@@ -48,7 +48,8 @@ fun VeteranForm.withText(transform: (VeteranTextForm) -> VeteranTextForm): Veter
         allInfo = updated.allInfo,
         blocks = updated.blocks
     )
-    return copy(translations = (translations + (language to updated)).toPersistentMap())
+    val translated = if (text.isEmpty && !updated.isEmpty) updated.withPhotos(blocks) else updated
+    return copy(translations = (translations + (language to translated)).toPersistentMap())
 }
 
 fun Veteran.toForm() = VeteranForm(
@@ -92,3 +93,38 @@ fun VeteranForm.toVeteran() = Veteran(
         .entries
         .associate { (language, text) -> language.key to text.toTranslation() }
 )
+
+private fun VeteranTextForm.withPhotos(source: List<InfoBlock>): VeteranTextForm {
+    val existing = blocks.filterIsInstance<InfoBlock.Media>().map { it.url }.toMutableSet()
+    val added = source.filterIsInstance<InfoBlock.Media>().filter { existing.add(it.url) }.map { it.copy(caption = "") }
+    return copy(blocks = (blocks + added).toPersistentList())
+}
+
+fun VeteranForm.addPhoto(uri: String): VeteranForm {
+    val photo = listOf(InfoBlock.Media(uri, ""))
+    val updated = withText { it.withPhotos(photo) }
+    if (language != null) return updated
+    return updated.copy(
+        translations = translations.mapValues { (_, text) ->
+            if (text.isEmpty) text else text.withPhotos(photo)
+        }.toPersistentMap()
+    )
+}
+
+internal suspend fun VeteranForm.resolveMedia(
+    staged: com.gorman.ourmemoryapp.data.media.StagedMedia,
+    folder: String
+): VeteranForm {
+    suspend fun List<InfoBlock>.resolved() = map {
+        if (it is InfoBlock.Media) it.copy(url = staged.resolve(it.url, folder)) else it
+    }.toPersistentList()
+
+    return copy(
+        portrait = staged.resolve(portrait, folder),
+        audioUrl = staged.resolve(audioUrl, folder, audio = true),
+        blocks = blocks.resolved(),
+        translations = translations.mapValues { (_, text) ->
+            text.copy(blocks = text.blocks.resolved())
+        }.toPersistentMap()
+    )
+}

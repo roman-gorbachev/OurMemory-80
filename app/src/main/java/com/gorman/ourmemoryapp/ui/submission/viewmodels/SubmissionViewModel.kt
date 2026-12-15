@@ -119,7 +119,7 @@ class SubmissionViewModel @Inject constructor(
             }.onSuccess {
                 formState.update { it.copy(status = SubmissionStatus.SENT) }
             }.onFailure { error ->
-                Log.e(LOG_TAG, "Failed to send submission for $veteranId", error)
+                Log.e(LOG_TAG, "Failed to send submission " + error.javaClass.simpleName)
                 formState.update { it.copy(status = SubmissionStatus.FAILED) }
             }
         }

@@ -92,7 +92,7 @@ class FeedbackViewModel @Inject constructor(
             }.onSuccess {
                 formState.update { it.copy(status = FeedbackFormStatus.SENT) }
             }.onFailure { error ->
-                Log.e(LOG_TAG, "Failed to send feedback", error)
+                Log.e(LOG_TAG, "Failed to send feedback " + error.javaClass.simpleName)
                 formState.update { it.copy(status = FeedbackFormStatus.FAILED) }
             }
         }

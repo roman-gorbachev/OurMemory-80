@@ -17,28 +17,49 @@ class TourProgressRepositoryImpl @Inject constructor(
             .filterKeys { it.name.startsWith(KEY_PREFIX) }
             .map { (key, value) ->
                 key.name.removePrefix(KEY_PREFIX) to (value as? Set<*>).orEmpty()
-                    .mapNotNull { (it as? String)?.toIntOrNull() }
+                    .mapNotNull { it as? String }
                     .toSet()
             }
             .toMap()
     }
 
-    override suspend fun toggleStop(tourId: String, stopIndex: Int) {
+    override suspend fun toggleStop(tourId: String, stop: String) {
         val key = progressKey(tourId)
-        val stop = stopIndex.toString()
         dataStore.edit { preferences ->
             val visited = preferences[key].orEmpty()
             preferences[key] = if (stop in visited) visited - stop else visited + stop
         }
     }
 
+    private fun archived(id: String) = stringSetPreferencesKey("tour_progress_" + id)
+    private fun confirmed(id: String) = androidx.datastore.preferences.core.booleanPreferencesKey("confirmed_" + id)
+
+    override fun legacy(tourId: String) = dataStore.data.map { preferences ->
+        if (preferences[confirmed(tourId)] == true) {
+            emptySet()
+        } else {
+            preferences[archived(tourId)].orEmpty().mapNotNull { it.toIntOrNull() }.toSet()
+        }
+    }
+
+    override suspend fun confirm(tourId: String, stops: Set<String>) {
+        dataStore.edit {
+            val key = progressKey(tourId)
+            it[key] = it[key].orEmpty() + stops
+            it[confirmed(tourId)] = true
+        }
+    }
+
     override suspend fun reset(tourId: String) {
-        dataStore.edit { it.remove(progressKey(tourId)) }
+        dataStore.edit {
+            it.remove(progressKey(tourId))
+            it[confirmed(tourId)] = true
+        }
     }
 
     private fun progressKey(tourId: String) = stringSetPreferencesKey("$KEY_PREFIX$tourId")
 
     companion object {
-        private const val KEY_PREFIX = "tour_progress_"
+        private const val KEY_PREFIX = "visited_v2_"
     }
 }

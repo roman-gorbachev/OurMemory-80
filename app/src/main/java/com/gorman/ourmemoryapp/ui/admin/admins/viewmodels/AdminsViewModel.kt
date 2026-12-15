@@ -60,7 +60,7 @@ class AdminsViewModel @Inject constructor(
             addStatus = status
         ) as AdminsUiState
     }.catch { error ->
-        Log.e(LOG_TAG, "Failed to load administrators", error)
+        Log.e(LOG_TAG, "Failed to load administrators " + error.javaClass.simpleName)
         emit(AdminsUiState.Error)
     }
 
@@ -76,7 +76,7 @@ class AdminsViewModel @Inject constructor(
                         AddAdminResult.ALREADY_ADMIN -> AddAdminStatus.ALREADY_ADMIN
                     }
                 }
-                .onFailure { Log.e(LOG_TAG, "Failed to add administrator", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to add administrator " + it.javaClass.simpleName) }
                 .getOrDefault(AddAdminStatus.FAILED)
         }
     }
@@ -84,7 +84,7 @@ class AdminsViewModel @Inject constructor(
     private fun removeAdmin(uid: String) {
         viewModelScope.launch {
             runCatching { adminsRepository.removeAdmin(uid) }
-                .onFailure { Log.e(LOG_TAG, "Failed to remove administrator $uid", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to remove administrator " + it.javaClass.simpleName) }
         }
     }
 

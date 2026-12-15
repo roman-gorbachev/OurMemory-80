@@ -10,7 +10,8 @@ sealed interface TourUiState {
         val description: String,
         val stops: ImmutableList<TourStopUi>,
         val selectedStopIndex: Int?,
-        val visitedStops: ImmutableSet<Int>
+        val visitedStops: ImmutableSet<Int>,
+        val archived: Set<Int> = emptySet()
     ) : TourUiState
     data object Error : TourUiState
 }

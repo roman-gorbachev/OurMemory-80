@@ -32,6 +32,8 @@ class CandlesRemoteDataSourceImpl @Inject constructor(
             override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
                 if (error != null) {
                     continuation.resumeWithException(error.toException())
+                } else if (!committed) {
+                    continuation.resumeWithException(IllegalStateException("Transaction aborted"))
                 } else {
                     continuation.resume(Unit)
                 }

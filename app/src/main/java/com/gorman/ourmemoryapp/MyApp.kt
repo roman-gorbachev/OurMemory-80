@@ -32,8 +32,10 @@ class MyApp : Application() {
         } else {
             Firebase.appCheck.installAppCheckProviderFactory(AppCheckProviders.factory())
         }
-        MapKitFactory.setApiKey(BuildConfig.MAPKIT_API_KEY)
-        MapKitFactory.initialize(this)
+        if (BuildConfig.MAPKIT_API_KEY.isNotBlank()) {
+            MapKitFactory.setApiKey(BuildConfig.MAPKIT_API_KEY)
+            MapKitFactory.initialize(this)
+        }
         if (BuildConfig.USE_FIREBASE_EMULATORS) return
         FavoriteAnniversaryScheduler.schedule(this, Clock.systemDefaultZone())
         appScope.launch {

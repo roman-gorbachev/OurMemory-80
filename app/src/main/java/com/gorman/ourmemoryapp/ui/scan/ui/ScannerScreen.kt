@@ -294,7 +294,7 @@ private fun LifecycleCameraController.capturePhoto(executor: ExecutorService, on
             }
 
             override fun onError(exception: ImageCaptureException) {
-                Log.e(LOG_TAG, "Failed to take a photo", exception)
+                Log.e(LOG_TAG, "Failed to take a photo " + exception.javaClass.simpleName)
             }
         }
     )

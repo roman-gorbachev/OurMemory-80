@@ -16,6 +16,8 @@ import com.gorman.ourmemoryapp.ui.admin.veterans.models.InfoBlock
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiIntent
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranEditorUiState
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.VeteranForm
+import com.gorman.ourmemoryapp.ui.admin.veterans.models.addPhoto
+import com.gorman.ourmemoryapp.ui.admin.veterans.models.resolveMedia
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.toForm
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.toVeteran
 import com.gorman.ourmemoryapp.ui.admin.veterans.models.withText
@@ -65,7 +67,10 @@ class VeteranEditorViewModel @Inject constructor(
         initialValue = VeteranEditorUiState.Loading
     )
 
+    private val staged = com.gorman.ourmemoryapp.data.media.StagedMedia(mediaRepository)
+
     fun onUiIntent(intent: VeteranEditorUiIntent) {
+        if (status.value.isSaving || status.value.isClosed) return
         when (intent) {
             is VeteranEditorUiIntent.OnPortraitPicked,
             is VeteranEditorUiIntent.OnAudioPicked,
@@ -89,7 +94,7 @@ class VeteranEditorViewModel @Inject constructor(
                 editorial = it.editorial.copy(comment = intent.comment)
             )
             }
-            is VeteranEditorUiIntent.OnBiographyLinkChange -> changeLink(intent)
+            is VeteranEditorUiIntent.OnBiographyLinkChange -> updateForm { it.changeLink(intent) }
             is VeteranEditorUiIntent.OnLanguageChange -> updateForm { it.copy(language = intent.language) }
             is VeteranEditorUiIntent.OnNameChange -> updateForm { form ->
                 form.withText { it.copy(name = intent.name) }
@@ -112,18 +117,9 @@ class VeteranEditorViewModel @Inject constructor(
 
     private fun onMediaIntent(intent: VeteranEditorUiIntent) {
         when (intent) {
-            is VeteranEditorUiIntent.OnPortraitPicked -> upload({ uploadPhoto(intent.uri, it) }) { form, url ->
-                form.copy(portrait = url)
-            }
-            is VeteranEditorUiIntent.OnAudioPicked -> upload({ uploadAudio(intent.uri, it) }) { form, url ->
-                form.copy(audioUrl = url)
-            }
-            VeteranEditorUiIntent.OnAudioRemove -> updateForm { it.copy(audioUrl = "") }
-            is VeteranEditorUiIntent.OnMediaPicked -> upload({ uploadPhoto(intent.uri, it) }) { form, url ->
-                form.withText { text ->
-                    text.copy(blocks = (text.blocks + InfoBlock.Media(url = url, caption = "")).toPersistentList())
-                }
-            }
+            is VeteranEditorUiIntent.OnPortraitPicked -> updateForm { it.copy(portrait = intent.uri) }
+            is VeteranEditorUiIntent.OnAudioPicked -> updateForm { it.copy(audioUrl = intent.uri) }
+            is VeteranEditorUiIntent.OnMediaPicked -> updateForm { it.addPhoto(intent.uri) }
             else -> Unit
         }
     }
@@ -160,7 +156,7 @@ class VeteranEditorViewModel @Inject constructor(
 
     private suspend fun loadEditor(): LoadedEditor {
         val burials = runCatching { burialsRepository.getAllBurials() }
-            .onFailure { Log.e(LOG_TAG, "Failed to load burials", it) }
+            .onFailure { Log.e(LOG_TAG, "Failed to load burials " + it.javaClass.simpleName) }
             .getOrDefault(emptyList())
         val id = if (isNew) "" else contentEditorRepository.resolveVeteranId(veteranId)
         var veterans = veteransRepository.getOriginalVeterans()
@@ -176,7 +172,8 @@ class VeteranEditorViewModel @Inject constructor(
                 model.toForm().copy(editorial = requireNotNull(metadata)).also {
                     session.baseline(it.toVeteran(), metadata)
                 }
-            } ?: veterans.first { it.id == id }.toForm().copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
+            } ?: veterans.first { it.id == id }.toForm()
+                .copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
         }
         return LoadedEditor(
             form = form,
@@ -198,7 +195,7 @@ class VeteranEditorViewModel @Inject constructor(
             veterans = loaded.veterans
         )
     }.catch<VeteranEditorUiState> { error ->
-        Log.e(LOG_TAG, "Failed to open veteran $veteranId", error)
+        Log.e(LOG_TAG, "Failed to open veteran " + error.javaClass.simpleName)
         emit(VeteranEditorUiState.Error)
     }
 
@@ -221,28 +218,12 @@ class VeteranEditorViewModel @Inject constructor(
         }
     }
 
-    private fun upload(
-        request: suspend MediaRepository.(String) -> String,
-        apply: (VeteranForm, String) -> VeteranForm
-    ) {
-        val form = currentForm() ?: return
-        status.update { it.copy(uploads = it.uploads + 1, hasFailed = false) }
-        viewModelScope.launch {
-            runCatching { mediaRepository.request("$MEDIA_FOLDER/${ensureId()}") }
-                .onSuccess { url -> updateForm { apply(it, url) } }
-                .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to upload media for ${form.id}", error)
-                    status.update { it.copy(hasFailed = true) }
-                }
-            status.update { it.copy(uploads = it.uploads - 1) }
-        }
-    }
-
     private fun save() {
         val form = currentForm() ?: return
         if (!form.isValid) return
         runWrite {
-            val veteran = form.copy(id = ensureId()).toVeteran()
+            val id = ensureId()
+            val veteran = form.copy(id = id).resolveMedia(staged, "$MEDIA_FOLDER/$id").toVeteran()
             val metadata = form.editorial.copy(
                 links = form.editorial.links.mapValues { (language, links) ->
                 val translation = veteran.translations[language]
@@ -272,24 +253,6 @@ class VeteranEditorViewModel @Inject constructor(
         }
     }
 
-    private fun changeLink(intent: VeteranEditorUiIntent.OnBiographyLinkChange) = updateForm { form ->
-        val language = form.language?.key ?: "ru"
-        val links = form.editorial.links[language].orEmpty().filterNot {
-            it.field == intent.field && it.text == intent.text && it.start < intent.end && intent.start < it.end
-        }
-        val link = intent.targetId?.let { BiographyLink(intent.field, intent.text, intent.start, intent.end, it) }
-        form.copy(
-            editorial = form.editorial.copy(links = form.editorial.links + (language to (links + listOfNotNull(link))))
-        )
-    }
-
-    private fun VeteranForm.moveLinks(field: String, before: String, next: String): VeteranForm {
-        val key = language?.key ?: "ru"
-        val current = editorial.links[key] ?: return this
-        val updated = current.mapNotNull { if (it.field == field && it.text == before) it.afterEdit(next) else it }
-        return copy(editorial = editorial.copy(links = editorial.links + (key to updated)))
-    }
-
     private fun delete() {
         if (isNew) return
         val id = currentForm()?.id ?: return
@@ -310,7 +273,7 @@ class VeteranEditorViewModel @Inject constructor(
             runCatching { write() }
                 .onSuccess { status.update { it.copy(isSaving = false, isClosed = true) } }
                 .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to save veteran $veteranId", error)
+                    Log.e(LOG_TAG, "Failed to save veteran " + error.javaClass.simpleName)
                     status.update { it.copy(isSaving = false, hasFailed = true) }
                 }
         }
@@ -334,4 +297,22 @@ class VeteranEditorViewModel @Inject constructor(
         private const val LOG_TAG = "VeteranEditorViewModel"
         private const val MEDIA_FOLDER = "veterans"
     }
+}
+
+private fun VeteranForm.changeLink(intent: VeteranEditorUiIntent.OnBiographyLinkChange) = let { form ->
+    val language = form.language?.key ?: "ru"
+    val links = form.editorial.links[language].orEmpty().filterNot {
+        it.field == intent.field && it.text == intent.text && it.start < intent.end && intent.start < it.end
+    }
+    val link = intent.targetId?.let { BiographyLink(intent.field, intent.text, intent.start, intent.end, it) }
+    form.copy(
+        editorial = form.editorial.copy(links = form.editorial.links + (language to (links + listOfNotNull(link))))
+    )
+}
+
+private fun VeteranForm.moveLinks(field: String, before: String, next: String): VeteranForm {
+    val key = language?.key ?: "ru"
+    val current = editorial.links[key] ?: return this
+    val updated = current.mapNotNull { if (it.field == field && it.text == before) it.afterEdit(next) else it }
+    return copy(editorial = editorial.copy(links = editorial.links + (key to updated)))
 }

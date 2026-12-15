@@ -87,20 +87,20 @@ class MapViewModel @Inject constructor(
             focusedBurialId = focusedBurialId,
             categories = categories,
             tours = cemetery.tours
-                .map { it.copy(visitedCount = progress[it.id]?.count { index -> index < it.stopsCount } ?: 0) }
+                .map { it.copy(visitedCount = it.stopKeys.count(progress[it.id].orEmpty()::contains)) }
                 .toPersistentList()
         ) as MapUiState
     }.flowOn(
         ioDispatcher
     ).catch { error ->
-        Log.e(LOG_TAG, "Failed to load cemetery map", error)
+        Log.e(LOG_TAG, "Failed to load cemetery map " + error.javaClass.simpleName)
         emit(MapUiState.Error)
     }
 
     private suspend fun loadCemetery() = coroutineScope {
         val burials = async { burialsRepository.getAllBurials() }
         val veterans = async { veteransRepository.getAllVeterans() }
-        val tours = async { loadTours() }
+        val tours = async { loadTours(burials.await().filter { it.hasCoordinates() }.map { it.id }.toSet()) }
         Cemetery(
             tours = tours.await(),
             burials = burials.await().filter { it.hasCoordinates() },
@@ -119,11 +119,16 @@ class MapViewModel @Inject constructor(
         )
     }
 
-    private suspend fun loadTours() = runCatching { toursRepository.getAllTours() }
-        .onFailure { Log.e(LOG_TAG, "Failed to load tours", it) }
+    private suspend fun loadTours(visible: Set<String>) = runCatching { toursRepository.getAllTours() }
+        .onFailure { Log.e(LOG_TAG, "Failed to load tours " + it.javaClass.simpleName) }
         .getOrDefault(emptyList())
         .filter { it.stops.isNotEmpty() }
-        .map { it.toSummaryUi() }
+        .map { tour ->
+            val summary = tour.toSummaryUi()
+            val keys = summary.stopKeys.filterIndexed { index, _ -> tour.stops[index].burialId in visible }
+            summary.copy(stopKeys = keys, stopsCount = keys.size)
+        }
+        .filter { it.stopsCount > 0 }
         .toPersistentList()
 
     private fun Burial.hasCoordinates() = latitude != 0.0 || longitude != 0.0

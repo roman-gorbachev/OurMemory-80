@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +25,7 @@ class CandlesRepositoryImplTest {
         override fun observeCandles(veteranId: String): Flow<Long> = counts.map { it[veteranId] ?: 0L }
 
         override suspend fun lightCandle(veteranId: String) {
+            kotlinx.coroutines.yield()
             counts.value = counts.value + (veteranId to (counts.value[veteranId] ?: 0L) + 1)
         }
     }
@@ -48,6 +50,15 @@ class CandlesRepositoryImplTest {
     private val local = FakeLocal()
     private val clock = MutableClock(Instant.parse("2026-05-09T08:00:00Z"))
     private val repository = CandlesRepositoryImpl(remote, local, clock)
+
+    @Test
+    fun simultaneousTapsIncrementOnce() = runTest {
+        kotlinx.coroutines.coroutineScope {
+            launch { repository.lightCandle("a") }
+            launch { repository.lightCandle("a") }
+        }
+        assertEquals(1L, remote.counts.value["a"])
+    }
 
     @Test
     fun candleCanBeLitOnlyOncePerDay() = runTest {

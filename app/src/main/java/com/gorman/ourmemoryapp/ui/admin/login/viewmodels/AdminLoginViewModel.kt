@@ -49,7 +49,7 @@ class AdminLoginViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to sign in", error)
+                    Log.e(LOG_TAG, "Failed to sign in " + error.javaClass.simpleName)
                     _uiState.update { it.copy(isSigningIn = false, error = AdminLoginError.CONNECTION) }
                 }
         }

@@ -42,7 +42,7 @@ class AdminToursViewModel @Inject constructor(
             emit(AdminToursUiState.Success(items.toPersistentList()))
         }
     }.catch<AdminToursUiState> { error ->
-        Log.e(LOG_TAG, "Failed to load tours", error)
+        Log.e(LOG_TAG, "Failed to load tours " + error.javaClass.simpleName)
         emit(AdminToursUiState.Error)
     }
 

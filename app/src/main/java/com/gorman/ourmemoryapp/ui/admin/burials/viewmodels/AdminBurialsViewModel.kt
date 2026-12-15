@@ -51,7 +51,7 @@ class AdminBurialsViewModel @Inject constructor(
             emit(AdminBurialsUiState.Success(items.toPersistentList()))
         }
     }.catch<AdminBurialsUiState> { error ->
-        Log.e(LOG_TAG, "Failed to load burials", error)
+        Log.e(LOG_TAG, "Failed to load burials " + error.javaClass.simpleName)
         emit(AdminBurialsUiState.Error)
     }
 

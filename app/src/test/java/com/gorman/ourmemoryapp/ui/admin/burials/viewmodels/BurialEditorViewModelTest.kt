@@ -63,8 +63,8 @@ class BurialEditorViewModelTest {
         assertEquals("b_001", saved.id)
         assertEquals("MONUMENT", saved.type)
         assertEquals("3", saved.section)
-        assertEquals(53.123457, saved.latitude, DELTA)
-        assertEquals(27.765432, saved.longitude, DELTA)
+        assertEquals(53.1234567, saved.latitude, DELTA)
+        assertEquals(27.7654321, saved.longitude, DELTA)
     }
 
     @Test
@@ -87,7 +87,11 @@ class BurialEditorViewModelTest {
         viewModel.onUiIntent(BurialEditorUiIntent.OnPhotoPicked("content://grave"))
 
         val state = viewModel.awaitEditing { it.form.photo.isNotEmpty() }
-        assertEquals("https://media/burials/b_001/photo", state.form.photo)
+        assertEquals("content://grave", state.form.photo)
+        assertTrue(media.uploads.isEmpty())
+        viewModel.onUiIntent(BurialEditorUiIntent.OnSaveClick)
+        viewModel.awaitEditing { it.isClosed }
+        assertEquals("https://media/burials/b_001/photo", content.savedBurials.single().photo)
     }
 
     private companion object {

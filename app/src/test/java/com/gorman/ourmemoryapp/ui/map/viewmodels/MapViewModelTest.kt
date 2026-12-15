@@ -52,7 +52,7 @@ class MapViewModelTest {
         burialsRepository = FakeBurialsRepository(listOf(monument, warGrave, artGrave, noCoordinates), burialsError),
         veteransRepository = FakeVeteransRepository(listOf(warVeteran, artVeteran)),
         toursRepository = FakeToursRepository(listOf(tour, Tour(id = "t_empty")), toursError),
-        tourProgressRepository = FakeTourProgressRepository(mapOf(tour.id to setOf(0))),
+        tourProgressRepository = FakeTourProgressRepository(mapOf(tour.id to setOf(warGrave.id + ":1"))),
         ioDispatcher = mainDispatcherRule.dispatcher
     )
 

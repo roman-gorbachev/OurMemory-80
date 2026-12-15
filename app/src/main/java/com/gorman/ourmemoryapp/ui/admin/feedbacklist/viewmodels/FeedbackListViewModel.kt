@@ -44,14 +44,14 @@ class FeedbackListViewModel @Inject constructor(
                 items.map { it.toUi(veteranName = names[it.veteranId].orEmpty()) }.toPersistentList()
             )
         }.catch<FeedbackListUiState> { error ->
-            Log.e(LOG_TAG, "Failed to load feedback", error)
+            Log.e(LOG_TAG, "Failed to load feedback " + error.javaClass.simpleName)
             emit(FeedbackListUiState.Error)
         }
 
     private fun markReviewed(feedbackId: String) {
         viewModelScope.launch {
             runCatching { feedbackRepository.markReviewed(feedbackId) }
-                .onFailure { Log.e(LOG_TAG, "Failed to mark $feedbackId as reviewed", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to mark as reviewed " + it.javaClass.simpleName) }
         }
     }
 
@@ -59,7 +59,7 @@ class FeedbackListViewModel @Inject constructor(
         if (reply.isBlank()) return
         viewModelScope.launch {
             runCatching { feedbackRepository.reply(feedbackId, reply.trim()) }
-                .onFailure { Log.e(LOG_TAG, "Failed to reply to $feedbackId", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to reply " + it.javaClass.simpleName) }
         }
     }
 

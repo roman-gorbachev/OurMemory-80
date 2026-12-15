@@ -107,8 +107,11 @@ class VeteranEditorViewModelTest {
         viewModel.onUiIntent(VeteranEditorUiIntent.OnMediaPicked("content://photo"))
 
         val state = viewModel.awaitEditing { it.form.portrait.isNotEmpty() && it.form.blocks.size == 3 }
-        assertEquals("https://media/veterans/10/photo", state.form.portrait)
-        assertEquals(InfoBlock.Media("https://media/veterans/10/photo", ""), state.form.blocks.last())
+        assertEquals("content://portrait", state.form.portrait)
+        assertEquals(InfoBlock.Media("content://photo", ""), state.form.blocks.last())
+        assertTrue(media.uploads.isEmpty())
+        viewModel.onUiIntent(VeteranEditorUiIntent.OnSaveClick)
+        viewModel.awaitEditing { it.isClosed }
         assertEquals(listOf("content://portrait", "content://photo"), media.uploads.map { it.first })
         assertFalse(state.isUploading)
     }

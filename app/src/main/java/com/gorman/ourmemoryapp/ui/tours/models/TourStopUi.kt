@@ -10,5 +10,6 @@ data class TourStopUi(
     val type: BurialType,
     val burial: BurialUi,
     val text: String,
-    val audio: AudioItem?
+    val audio: AudioItem?,
+    val key: String = ""
 )

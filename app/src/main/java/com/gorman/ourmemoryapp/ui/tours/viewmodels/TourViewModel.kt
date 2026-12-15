@@ -19,6 +19,7 @@ import com.gorman.ourmemoryapp.ui.tours.models.TourStopUi
 import com.gorman.ourmemoryapp.ui.tours.models.TourUiIntent
 import com.gorman.ourmemoryapp.ui.tours.models.TourUiState
 import com.gorman.ourmemoryapp.ui.tours.models.resumeStopIndex
+import com.gorman.ourmemoryapp.ui.tours.models.stopKeys
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
@@ -81,10 +82,17 @@ class TourViewModel @Inject constructor(
             is TourUiIntent.OnStopClick -> selectedStopIndex.value = intent.index
             is TourUiIntent.OnStopAudioClick -> onStopAudioClick(intent.index)
             is TourUiIntent.OnStopVisitedToggle -> viewModelScope.launch {
-                tourProgressRepository.toggleStop(tourId, intent.index)
+                val state = uiState.value as? TourUiState.Success ?: return@launch
+                tourProgressRepository.toggleStop(tourId, state.stops[intent.index].key)
             }
             TourUiIntent.OnResetProgress -> viewModelScope.launch { tourProgressRepository.reset(tourId) }
         }
+    }
+
+    fun confirmVisits(restore: Boolean) {
+        val state = uiState.value as? TourUiState.Success ?: return
+        val keys = state.archived.map { state.stops[it].key }.toSet()
+        viewModelScope.launch { tourProgressRepository.confirm(tourId, if (restore) keys else emptySet()) }
     }
 
     override fun onCleared() {
@@ -94,9 +102,12 @@ class TourViewModel @Inject constructor(
     private fun observeTourUiState(): Flow<TourUiState> = combine(
         flow { emit(loadTour()) }.flowOn(ioDispatcher),
         selectedStopIndex,
-        tourProgressRepository.observeProgress().map { it[tourId].orEmpty() }
-    ) { tour, selectedIndex, visited ->
+        tourProgressRepository.observeProgress().map { it[tourId].orEmpty() },
+        tourProgressRepository.legacy(tourId)
+    ) { tour, selectedIndex, keys, archived ->
+        val visited = tour.stops.indices.filter { tour.stops[it].key in keys }.toSet()
         TourUiState.Success(
+            archived = archived.filter { it in tour.stops.indices }.toSet(),
             title = tour.title,
             description = tour.description,
             stops = tour.stops,
@@ -104,7 +115,7 @@ class TourViewModel @Inject constructor(
             visitedStops = visited.toPersistentSet()
         ) as TourUiState
     }.catch { error ->
-        Log.e(LOG_TAG, "Failed to load tour $tourId", error)
+        Log.e(LOG_TAG, "Failed to load tour " + error.javaClass.simpleName)
         emit(TourUiState.Error)
     }
 
@@ -115,12 +126,15 @@ class TourViewModel @Inject constructor(
         val tour = tours.await().first { it.id == tourId }
         val burialsById = burials.await().associateBy { it.id }
         val veteransByBurial = veterans.await().filter { it.burialId.isNotBlank() }.groupBy { it.burialId }
-        val stops = tour.stops
-            .mapNotNull { stop -> burialsById[stop.burialId]?.let { burial -> stop to burial } }
+        val keys = tour.stopKeys()
+        val stops = tour.stops.withIndex()
+            .mapNotNull { entry -> burialsById[entry.value.burialId]?.let { entry to it } }
             .filter { (_, burial) -> burial.latitude != 0.0 || burial.longitude != 0.0 }
-            .mapIndexed { index, (stop, burial) ->
+            .mapIndexed { index, (entry, burial) ->
+                val stop = entry.value
                 val title = veteransByBurial[burial.id].orEmpty().joinToString(NAMES_SEPARATOR) { it.name }
                 TourStopUi(
+                    key = keys[entry.index],
                     number = index + 1,
                     title = title,
                     type = BurialType.fromValue(burial.type),

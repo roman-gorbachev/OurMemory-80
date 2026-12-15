@@ -12,6 +12,7 @@ import com.gorman.ourmemoryapp.di.annotation.IoDispatcher
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
 import com.gorman.ourmemoryapp.domain.models.SubmissionDraft
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -24,17 +25,33 @@ class SubmissionsRemoteDataSourceImpl @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : SubmissionsRemoteDataSource {
 
-    override suspend fun submit(draft: SubmissionDraft) {
+    private val mutex = kotlinx.coroutines.sync.Mutex()
+    private var pending: Attempt? = null
+
+    private class Attempt(val uid: String, val signature: List<Byte>, val id: String) {
+        val uploaded = mutableSetOf<Int>()
+    }
+
+    override suspend fun submit(draft: SubmissionDraft) = mutex.withLock {
         val authorUid = anonymousSession.ensureSignedIn()
-        val reference = root.child(DatabaseNodes.SUBMISSIONS).push()
-        val submissionId = requireNotNull(reference.key)
+        val submissions = root.child(DatabaseNodes.SUBMISSIONS)
+        val signature = java.security.MessageDigest.getInstance("SHA-256")
+            .digest(com.google.gson.Gson().toJson(draft).toByteArray()).toList()
+        val attempt = pending?.takeIf { it.uid == authorUid && it.signature == signature }
+            ?: Attempt(authorUid, signature, checkNotNull(submissions.push().key)).also { pending = it }
+        val submissionId = attempt.id
+        val reference = submissions.child(submissionId)
         val metadata = storageMetadata { contentType = JPEG_TYPE }
         val photoPaths = draft.photoUris.mapIndexed { index, uriString ->
-            val bytes = withContext(ioDispatcher) { photoCompressor.compress(uriString.toUri()) }
             val path = "${DatabaseNodes.ROOT}/${DatabaseNodes.SUBMISSIONS}/$submissionId/$index$JPEG_EXTENSION"
-            storage.getReference(path).putBytes(bytes, metadata).await()
+            if (index !in attempt.uploaded) {
+                val bytes = withContext(ioDispatcher) { photoCompressor.compress(uriString.toUri()) }
+                storage.getReference(path).putBytes(bytes, metadata).await()
+                attempt.uploaded.add(index)
+            }
             path
         }
+        check(anonymousSession.ensureSignedIn() == authorUid)
         reference.setValue(
             mapOf(
                 "id" to submissionId,
@@ -47,6 +64,7 @@ class SubmissionsRemoteDataSourceImpl @Inject constructor(
                 "createdAt" to ServerValue.TIMESTAMP
             )
         ).await()
+        pending = null
     }
 
     companion object {

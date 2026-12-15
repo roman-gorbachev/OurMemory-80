@@ -41,6 +41,13 @@ fun BurialLocationPicker(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    if (com.gorman.ourmemoryapp.BuildConfig.MAPKIT_API_KEY.isBlank()) {
+        androidx.compose.material3.Text(
+            androidx.compose.ui.res.stringResource(com.gorman.ourmemoryapp.R.string.map_unavailable),
+            modifier
+        )
+        return
+    }
     val mapView = rememberMapViewWithLifecycle()
     val currentOnPointPicked by rememberUpdatedState(onPointPicked)
     var isPermissionDenied by remember { mutableStateOf(false) }

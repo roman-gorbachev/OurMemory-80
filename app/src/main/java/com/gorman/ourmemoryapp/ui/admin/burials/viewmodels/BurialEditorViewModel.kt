@@ -52,7 +52,10 @@ class BurialEditorViewModel @Inject constructor(
         initialValue = BurialEditorUiState.Loading
     )
 
+    private val staged = com.gorman.ourmemoryapp.data.media.StagedMedia(mediaRepository)
+
     fun onUiIntent(intent: BurialEditorUiIntent) {
+        if (status.value.locked) return
         when (intent) {
             is BurialEditorUiIntent.OnLanguageChange -> updateForm { it.copy(language = intent.language) }
             is BurialEditorUiIntent.OnTypeChange -> updateForm { it.copy(type = intent.type) }
@@ -65,7 +68,7 @@ class BurialEditorViewModel @Inject constructor(
             is BurialEditorUiIntent.OnPointPicked -> updateForm {
                 it.copy(latitude = intent.latitude.toCoordinateText(), longitude = intent.longitude.toCoordinateText())
             }
-            is BurialEditorUiIntent.OnPhotoPicked -> uploadPhoto(intent.uri)
+            is BurialEditorUiIntent.OnPhotoPicked -> updateForm { it.copy(photo = intent.uri) }
             BurialEditorUiIntent.OnPhotoRemove -> updateForm { it.copy(photo = "") }
             BurialEditorUiIntent.OnSaveClick -> save()
         }
@@ -94,7 +97,7 @@ class BurialEditorViewModel @Inject constructor(
             isClosed = status.isClosed
         )
     }.catch<BurialEditorUiState> { error ->
-        Log.e(LOG_TAG, "Failed to open burial $burialId", error)
+        Log.e(LOG_TAG, "Failed to open burial " + error.javaClass.simpleName)
         emit(BurialEditorUiState.Error)
     }
 
@@ -105,37 +108,24 @@ class BurialEditorViewModel @Inject constructor(
         editedForm.value = transform(form)
     }
 
-    private fun uploadPhoto(uri: String) {
-        val form = currentForm() ?: return
-        if (status.value.isUploading) return
-        status.update { it.copy(isUploading = true, hasFailed = false) }
-        viewModelScope.launch {
-            runCatching { mediaRepository.uploadPhoto(uri, "$MEDIA_FOLDER/${form.id}") }
-                .onSuccess { url -> updateForm { it.copy(photo = url) } }
-                .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to upload photo for ${form.id}", error)
-                    status.update { it.copy(hasFailed = true) }
-                }
-            status.update { it.copy(isUploading = false) }
-        }
-    }
-
     private fun save() {
         val form = currentForm() ?: return
         if (!form.isValid || status.value.isSaving || status.value.isUploading) return
         status.update { it.copy(isSaving = true, hasFailed = false) }
         viewModelScope.launch {
             runCatching {
+                val photo = staged.resolve(form.photo, "$MEDIA_FOLDER/" + form.id)
+                val record = form.copy(photo = photo).toBurial()
                 if (edits == null) {
-                    contentEditorRepository.saveBurial(form.toBurial())
+                    contentEditorRepository.saveBurial(record)
                 } else {
-                    edits.save("Burials/${form.id}", form.toBurial())
+                    edits.save("Burials/${form.id}", record)
                     burialsRepository.invalidate()
                 }
             }
                 .onSuccess { status.update { it.copy(isSaving = false, isClosed = true) } }
                 .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to save burial ${form.id}", error)
+                    Log.e(LOG_TAG, "Failed to save burial " + error.javaClass.simpleName)
                     status.update { it.copy(isSaving = false, hasFailed = true) }
                 }
         }
@@ -146,7 +136,9 @@ class BurialEditorViewModel @Inject constructor(
         val isSaving: Boolean = false,
         val hasFailed: Boolean = false,
         val isClosed: Boolean = false
-    )
+    ) {
+        val locked get() = isSaving || isClosed
+    }
 
     companion object {
         private const val STOP_TIMEOUT_MILLIS = 5000L

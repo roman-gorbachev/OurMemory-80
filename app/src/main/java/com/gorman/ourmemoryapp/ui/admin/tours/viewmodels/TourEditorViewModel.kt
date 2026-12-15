@@ -63,7 +63,10 @@ class TourEditorViewModel @Inject constructor(
         initialValue = TourEditorUiState.Loading
     )
 
+    private val staged = com.gorman.ourmemoryapp.data.media.StagedMedia(mediaRepository)
+
     fun onUiIntent(intent: TourEditorUiIntent) {
+        if (status.value.isSaving || status.value.isClosed) return
         when (intent) {
             is TourEditorUiIntent.OnLanguageChange -> updateForm { it.copy(language = intent.language) }
             is TourEditorUiIntent.OnTitleChange -> updateForm { form ->
@@ -74,7 +77,9 @@ class TourEditorViewModel @Inject constructor(
             }
             is TourEditorUiIntent.OnAddStop -> updateStops { it + TourStopForm(burialId = intent.burialId) }
             is TourEditorUiIntent.OnStopTextChange -> updateStopText(intent.index) { it.copy(text = intent.text) }
-            is TourEditorUiIntent.OnStopAudioPicked -> uploadStopAudio(intent.index, intent.uri)
+            is TourEditorUiIntent.OnStopAudioPicked -> updateStopText(intent.index) {
+                it.copy(audioUrl = intent.uri)
+            }
             is TourEditorUiIntent.OnStopAudioRemove -> updateStopText(intent.index) { it.copy(audioUrl = "") }
             is TourEditorUiIntent.OnStopMove -> updateStops { it.moved(intent.index, intent.offset) }
             is TourEditorUiIntent.OnStopRemove -> updateStops { stops ->
@@ -119,7 +124,7 @@ class TourEditorViewModel @Inject constructor(
             isClosed = status.isClosed
         )
     }.catch<TourEditorUiState> { error ->
-        Log.e(LOG_TAG, "Failed to open tour $tourId", error)
+        Log.e(LOG_TAG, "Failed to open tour " + error.javaClass.simpleName)
         emit(TourEditorUiState.Error)
     }
 
@@ -148,29 +153,26 @@ class TourEditorViewModel @Inject constructor(
         updateStop(index) { it.withText(language, transform) }
     }
 
-    private fun uploadStopAudio(index: Int, uri: String) {
-        val form = currentForm() ?: return
-        val language = form.language
-        status.update { it.copy(uploads = it.uploads + 1, hasFailed = false) }
-        viewModelScope.launch {
-            runCatching { mediaRepository.uploadAudio(uri, "$MEDIA_FOLDER/${form.id}") }
-                .onSuccess { url -> updateStopText(index, language) { it.copy(audioUrl = url) } }
-                .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to upload audio for ${form.id}", error)
-                    status.update { it.copy(hasFailed = true) }
-                }
-            status.update { it.copy(uploads = it.uploads - 1) }
-        }
-    }
-
     private fun save() {
         val form = currentForm() ?: return
         if (!form.isValid) return
         runWrite {
+            val folder = "$MEDIA_FOLDER/" + form.id
+            val tour = form.toTour()
+            val record = tour.copy(
+                stops = tour.stops.map { stop ->
+                    stop.copy(
+                        audioUrl = staged.resolve(stop.audioUrl, folder, audio = true),
+                        translations = stop.translations.mapValues { (_, text) ->
+                            text.copy(audioUrl = staged.resolve(text.audioUrl, folder, audio = true))
+                        }
+                    )
+                }
+            )
             if (edits == null) {
-                contentEditorRepository.saveTour(form.toTour())
+                contentEditorRepository.saveTour(record)
             } else {
-                edits.save("Tours/${form.id}", form.toTour(), stopIndices = form.stops.map { it.sourceIndex })
+                edits.save("Tours/${form.id}", record, stopIndices = form.stops.map { it.sourceIndex })
                 toursRepository.invalidate()
             }
         }
@@ -195,7 +197,7 @@ class TourEditorViewModel @Inject constructor(
             runCatching { write() }
                 .onSuccess { status.update { it.copy(isSaving = false, isClosed = true) } }
                 .onFailure { error ->
-                    Log.e(LOG_TAG, "Failed to save tour $tourId", error)
+                    Log.e(LOG_TAG, "Failed to save tour " + error.javaClass.simpleName)
                     status.update { it.copy(isSaving = false, hasFailed = true) }
                 }
         }

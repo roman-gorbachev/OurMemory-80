@@ -113,6 +113,10 @@ private fun MapContent(
     var isSatellite by rememberSaveable { mutableStateOf(false) }
 
     SystemBarIcons(darkIcons = !isSatellite)
+    if (com.gorman.ourmemoryapp.BuildConfig.MAPKIT_API_KEY.isBlank()) {
+        RoutesWithoutMap(state, onBackClick, onTourClick)
+        return
+    }
     val mapView = rememberMapViewWithLifecycle()
     val scope = rememberCoroutineScope()
     val permissionDeniedMessage = stringResource(R.string.allow_location_access_msg)
@@ -269,3 +273,25 @@ private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 private val SHEET_PEEK_HEIGHT = 300.dp
+
+@Composable
+private fun RoutesWithoutMap(
+    state: MapUiState.Success,
+    onBackClick: (() -> Unit)?,
+    onTourClick: (String) -> Unit
+) {
+    androidx.compose.foundation.lazy.LazyColumn(modifier = Modifier.statusBarsPadding()) {
+        item {
+            if (onBackClick != null) BackButton(onClick = onBackClick, modifier = Modifier)
+            androidx.compose.material3.Text(
+                androidx.compose.ui.res.stringResource(com.gorman.ourmemoryapp.R.string.map_unavailable)
+            )
+        }
+        items(state.tours.size) { index ->
+            val tour = state.tours[index]
+            androidx.compose.material3.TextButton(onClick = { onTourClick(tour.id) }) {
+                androidx.compose.material3.Text(tour.title)
+            }
+        }
+    }
+}

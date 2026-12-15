@@ -19,10 +19,13 @@ class PhotoCompressor @Inject constructor(
             decoder.setTargetSize(width, height)
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
-        return ByteArrayOutputStream().use { stream ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream)
+        return try {
+            ByteArrayOutputStream().use { stream ->
+                check(bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, stream))
+                stream.toByteArray()
+            }
+        } finally {
             bitmap.recycle()
-            stream.toByteArray()
         }
     }
 

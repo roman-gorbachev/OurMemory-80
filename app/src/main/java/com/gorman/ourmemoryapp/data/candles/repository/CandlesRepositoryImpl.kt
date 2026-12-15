@@ -10,10 +10,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
+@javax.inject.Singleton
 class CandlesRepositoryImpl @Inject constructor(
     private val remoteDataSource: CandlesRemoteDataSource,
     private val localDataSource: CandlesLocalDataSource,
@@ -25,23 +27,29 @@ class CandlesRepositoryImpl @Inject constructor(
         migrateLocalDate(veteranId)
         emitAll(
             combine(
-            remoteDataSource.observeCandles(veteranId),
-            localDataSource.observeLastLitDate(veteranId)
-        ) { count, lastLitDate ->
-            CandleState(count = count, isLitToday = lastLitDate == today())
-        }
+                remoteDataSource.observeCandles(veteranId),
+                localDataSource.observeLastLitDate(veteranId)
+            ) { count, lastLitDate ->
+                CandleState(count = count, isLitToday = lastLitDate == today())
+            }
         )
     }
 
-    override suspend fun lightCandle(veteranId: String) {
+    private val lock = kotlinx.coroutines.sync.Mutex()
+
+    override suspend fun lightCandle(veteranId: String) = lock.withLock {
+        val date = today()
         migrateLocalDate(veteranId)
-        if (localDataSource.observeLastLitDate(veteranId).first() == today()) return
+        if (localDataSource.observeLastLitDate(veteranId).first() == date) return@withLock
         remoteDataSource.lightCandle(veteranId)
-        localDataSource.saveLastLitDate(veteranId, today())
+        localDataSource.saveLastLitDate(veteranId, date)
     }
 
     private suspend fun migrateLocalDate(id: String) {
-        val aliases = runCatching { editorial?.aliases().orEmpty() }.getOrDefault(emptyMap())
+        val aliases = runCatching { editorial?.aliases().orEmpty() }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            emptyMap()
+        }
         val oldIds = aliases.filterValues { it == id }.keys
         if (oldIds.isEmpty()) return
         val date = localDataSource.observeLastLitDate(id).first()

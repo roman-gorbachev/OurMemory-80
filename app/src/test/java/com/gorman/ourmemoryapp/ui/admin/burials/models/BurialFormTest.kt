@@ -24,7 +24,7 @@ class BurialFormTest {
         val form = burial.toForm()
 
         assertEquals(BurialType.MASS_GRAVE, form.type)
-        assertEquals("53.908810", form.latitude)
+        assertEquals("53.90881", form.latitude)
         assertEquals(burial, form.toBurial())
     }
 

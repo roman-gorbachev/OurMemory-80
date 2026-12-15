@@ -41,11 +41,32 @@ import com.gorman.ourmemoryapp.ui.tours.models.TourUiState
 import com.gorman.ourmemoryapp.ui.tours.viewmodels.TourViewModel
 
 @Composable
+private fun ConfirmVisits(indices: Set<Int>, choose: (Boolean) -> Unit) {
+    val numbers = indices.sorted().joinToString { (it + 1).toString() }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = {},
+        text = { Text(stringResource(R.string.restore_stops, numbers)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = { choose(true) }) {
+                Text(stringResource(R.string.restore_visits))
+            }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { choose(false) }) {
+                Text(stringResource(R.string.ignore_visits))
+            }
+        }
+    )
+}
+
+@Composable
 fun TourScreen(
     onBackClick: () -> Unit,
     tourViewModel: TourViewModel = hiltViewModel()
 ) {
     val uiState by tourViewModel.uiState.collectAsStateWithLifecycle()
+    val archived = (uiState as? TourUiState.Success)?.archived.orEmpty()
+    if (archived.isNotEmpty()) ConfirmVisits(archived, tourViewModel::confirmVisits)
     val playbackState by tourViewModel.playbackState.collectAsStateWithLifecycle()
 
     Box(

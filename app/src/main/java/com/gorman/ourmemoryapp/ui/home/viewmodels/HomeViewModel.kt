@@ -96,7 +96,7 @@ class HomeViewModel @Inject constructor(
                 repository.invalidate()
                 repository.getAllVeterans()
             }
-                .onFailure { Log.e(LOG_TAG, "Failed to refresh veterans", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to refresh veterans " + it.javaClass.simpleName) }
             reloadState.update { it + 1 }
             isRefreshingState.value = false
         }

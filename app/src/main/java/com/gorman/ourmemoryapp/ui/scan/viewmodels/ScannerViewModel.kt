@@ -50,7 +50,7 @@ class ScannerViewModel @Inject constructor(
                     )
                 }
             }.onFailure { error ->
-                Log.e(LOG_TAG, "Failed to recognize the inscription", error)
+                Log.e(LOG_TAG, "Failed to recognize the inscription " + error.javaClass.simpleName)
                 _uiState.update { ScannerUiState(candidates = persistentListOf(), status = InscriptionStatus.FAILED) }
             }
         }

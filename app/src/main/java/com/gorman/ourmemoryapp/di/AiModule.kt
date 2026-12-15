@@ -32,8 +32,8 @@ object AiModule {
     fun provideFirebaseAi(): FirebaseAI {
         check(!com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS)
         return Firebase.ai(
-        backend = GenerativeBackend.agentPlatform(),
-        useLimitedUseAppCheckTokens = true
+            backend = GenerativeBackend.agentPlatform(),
+            useLimitedUseAppCheckTokens = true
         )
     }
 
@@ -72,10 +72,10 @@ object AiModule {
         }
     } else {
         SubmissionAnalysisRepositoryImpl(
-        remoteDataSource = remoteDataSource.get(),
-        photoLoader = ReviewPhotoLoader(),
-        gson = Gson(),
-        ioDispatcher = ioDispatcher
-    )
+            remoteDataSource = remoteDataSource.get(),
+            photoLoader = ReviewPhotoLoader(),
+            gson = Gson(),
+            ioDispatcher = ioDispatcher
+        )
     }
 }
