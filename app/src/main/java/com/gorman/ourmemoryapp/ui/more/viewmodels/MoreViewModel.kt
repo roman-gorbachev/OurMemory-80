@@ -62,7 +62,10 @@ class MoreViewModel @Inject constructor(
 
     private fun signInWithGoogle(idToken: String) {
         viewModelScope.launch {
-            val result = visitorAccountRepository.signInWithGoogle(idToken)
+            val result = runCatching { visitorAccountRepository.signInWithGoogle(idToken) }.getOrElse {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                GoogleSignInResult.FAILED
+            }
             signInStatus.value = if (result == GoogleSignInResult.SUCCESS) SignInStatus.IDLE else SignInStatus.FAILED
         }
     }

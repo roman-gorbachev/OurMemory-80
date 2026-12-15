@@ -23,6 +23,20 @@ class FavoritesViewModel @Inject constructor(
     private val veteransRepository: VeteransRepository
 ) : ViewModel() {
 
+    val errors = kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
+
+    val options = favoritesRepository.importOptions().map { (uid, ids) ->
+        uid to if (ids.isEmpty()) {
+            emptyList()
+        } else {
+            veteransRepository.getAllVeterans()
+                .filter { it.id in ids }.map { it.toFavoriteUi() }
+        }
+    }.catch { errors.emit(Unit) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(0, 0), null)
+
+    fun importSelected(uid: String?, ids: Set<String>) = update { favoritesRepository.importSelected(uid, ids) }
+
     val uiState = favoritesRepository.observeFavorites()
         .map { favorites ->
             FavoritesUiState.Success(
@@ -33,12 +47,12 @@ class FavoritesViewModel @Inject constructor(
             )
         }
         .catch<FavoritesUiState> { error ->
-            Log.e(LOG_TAG, "Failed to load favorites", error)
+            Log.e(LOG_TAG, "Failed to load favorites " + error.javaClass.simpleName)
             emit(FavoritesUiState.Error)
         }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            started = SharingStarted.WhileSubscribed(0, 0),
             initialValue = FavoritesUiState.Loading
         )
 
@@ -49,15 +63,18 @@ class FavoritesViewModel @Inject constructor(
         }
     }
 
-    private fun toggle(veteranId: String) {
+    private fun toggle(veteranId: String) = update { favoritesRepository.toggle(veteranId) }
+
+    private fun update(action: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching { favoritesRepository.toggle(veteranId) }
-                .onFailure { Log.e(LOG_TAG, "Failed to update favorite $veteranId", it) }
+            runCatching { action() }.onFailure {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                errors.emit(Unit)
+            }
         }
     }
 
     companion object {
-        private const val STOP_TIMEOUT_MILLIS = 5000L
         private const val LOG_TAG = "FavoritesViewModel"
     }
 }

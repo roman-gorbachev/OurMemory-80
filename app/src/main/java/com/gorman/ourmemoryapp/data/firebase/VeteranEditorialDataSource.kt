@@ -8,21 +8,29 @@ import com.google.firebase.database.Transaction
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
 import com.gorman.ourmemoryapp.domain.models.BiographyLink
 import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
+@javax.inject.Singleton
 class VeteranEditorialDataSource @Inject constructor(@param:MemoryRoot private val root: DatabaseReference) {
-    suspend fun aliases(): Map<String, String> = root.child(ALIASES).get().await().children
-        .mapNotNull { child -> child.key?.let { key -> child.getValue(String::class.java)?.let { key to it } } }
-        .toMap()
+    private val reverseCache = com.gorman.ourmemoryapp.data.content.FreshCache<Map<String, String>>()
+
+    suspend fun aliases(): Map<String, String> = reverseCache.get {
+        root.child(ALIASES).get().await().children
+            .mapNotNull { child -> child.key?.let { key -> child.getValue(String::class.java)?.let { key to it } } }
+            .toMap()
+    }
+
+    suspend fun alias(id: String): String? =
+        root.child(ALIASES).child(validKey(id)).get().await().getValue(String::class.java)
 
     suspend fun resolvedIds(ids: Set<String>): Set<String> {
         if (ids.all { it.toLongOrNull() != null }) return ids
-        val mapping = aliases()
-        return ids.map { mapping[it] ?: it }.toSet()
+        return ids.map { if (it.toLongOrNull() != null) it else alias(it) ?: it }.toSet()
     }
 
     suspend fun links(id: String): Map<String, List<BiographyLink>> =
@@ -35,11 +43,12 @@ class VeteranEditorialDataSource @Inject constructor(@param:MemoryRoot private v
         links = links(id)
     )
 
-    suspend fun colors(): Map<String, String> = root.child(NOTES).get().await().children
-        .mapNotNull { child ->
+    fun colors() = root.child(NOTES).observeValue().map { snapshot ->
+        snapshot.children.mapNotNull { child ->
             val key = child.key ?: return@mapNotNull null
             child.child("color").getValue(String::class.java)?.let { key.removePrefix("veteran") to it }
         }.toMap()
+    }
 
     suspend fun setColor(id: String, color: String?) {
         root.child(notePath(id)).child("color").setValue(color).await()

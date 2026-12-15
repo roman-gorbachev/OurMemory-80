@@ -137,7 +137,6 @@
     <string name="approve">Approve</string>
     <string name="reject">Reject</string>
     <string name="add_to_card">Add to card</string>
-    <string name="from_family_archive">From the family archive</string>
     <string name="failed_to_save_msg">Couldn\'t save. Check your internet connection and try again</string>
     <string name="no_permission_to_change_request_msg">No permission to change the request. Make sure your UID is in OurMemory/Admins and the database rules are published</string>
     <plurals name="photos_count">
@@ -408,4 +407,20 @@
     <string name="edit_local">Keep mine</string>
     <string name="edit_remote">Accept change</string>
     <string name="edit_back">Return to editing</string>
+    <string name="import_favorites">Import favorites from this device</string>
+    <string name="import_selected">Add selected</string>
+    <string name="restore_stops">Confirm earlier visits on this route. Stop numbers: %1$s</string>
+    <string name="restore_visits">Confirm</string>
+    <string name="ignore_visits">Keep archived</string>
+    <string name="map_unavailable">Map unavailable</string>
+    <string name="veteran_admin_comment">Administrator comment</string>
+    <string name="add_veteran_link">Add profile link</string>
+    <string name="remove_veteran_link">Remove link: %1$s</string>
+    <string name="veteran_color_none">No label</string>
+    <string name="veteran_color_green">Green</string>
+    <string name="veteran_color_red">Red</string>
+    <string name="veteran_color_blue">Blue</string>
+    <string name="veteran_color_yellow">Yellow</string>
+    <string name="veteran_color_error">Could not update label</string>
+    <string name="missing_review_photo">Some photos are unavailable and will be omitted on approval.</string>
 </resources>

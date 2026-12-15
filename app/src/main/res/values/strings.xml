@@ -145,7 +145,7 @@
     <string name="approve">Одобрить</string>
     <string name="reject">Отклонить</string>
     <string name="add_to_card">Добавить в карточку</string>
-    <string name="from_family_archive">Из семейного архива</string>
+    <string name="from_family_archive" translatable="false">Из семейного архива</string>
     <string name="failed_to_save_msg">Не удалось сохранить. Проверьте подключение к интернету и попробуйте ещё раз</string>
     <string name="no_permission_to_change_request_msg">Нет прав на изменение заявки. Проверьте, что ваш UID есть в OurMemory/Admins и правила базы опубликованы</string>
     <plurals name="photos_count">
@@ -437,4 +437,11 @@
     <string name="edit_local">Оставить моё значение</string>
     <string name="edit_remote">Принять изменение</string>
     <string name="edit_back">Вернуться к редактированию</string>
+    <string name="import_favorites">Импорт из избранного на устройстве</string>
+    <string name="import_selected">Добавить выбранные</string>
+    <string name="restore_stops">Подтвердите старые отметки на текущем маршруте. Номера остановок: %1$s</string>
+    <string name="restore_visits">Подтвердить</string>
+    <string name="ignore_visits">Оставить в архиве</string>
+    <string name="map_unavailable">Карта недоступна</string>
+    <string name="missing_review_photo">Часть фотографий недоступна. При одобрении они не попадут в карточку.</string>
 </resources>

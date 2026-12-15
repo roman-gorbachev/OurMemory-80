@@ -6,7 +6,6 @@ import com.gorman.ourmemoryapp.data.account.datasource.remote.GoogleAccountRemot
 import com.gorman.ourmemoryapp.data.account.datasource.remote.GoogleAccountRemoteDataSourceImpl
 import com.gorman.ourmemoryapp.data.account.repository.VisitorAccountRepositoryImpl
 import com.gorman.ourmemoryapp.data.accounts.datasource.remote.AccountIndexRemoteDataSourceImpl
-import com.gorman.ourmemoryapp.data.favorites.datasource.local.FavoritesLocalDataSource
 import com.gorman.ourmemoryapp.data.favorites.datasource.remote.FavoritesRemoteDataSource
 import com.gorman.ourmemoryapp.data.favorites.datasource.remote.FavoritesRemoteDataSourceImpl
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
@@ -35,13 +34,6 @@ object AccountModule {
     @Singleton
     fun provideVisitorAccountRepository(
         accountDataSource: GoogleAccountRemoteDataSource,
-        favoritesLocalDataSource: FavoritesLocalDataSource,
-        favoritesRemoteDataSource: FavoritesRemoteDataSource,
-        @MemoryRoot root: DatabaseReference
-    ): VisitorAccountRepository = VisitorAccountRepositoryImpl(
-        accountDataSource = accountDataSource,
-        favoritesLocalDataSource = favoritesLocalDataSource,
-        favoritesRemoteDataSource = favoritesRemoteDataSource,
-        accountIndex = AccountIndexRemoteDataSourceImpl(root)
-    )
+        index: AccountIndexRemoteDataSourceImpl
+    ): VisitorAccountRepository = VisitorAccountRepositoryImpl(accountDataSource, index)
 }

@@ -145,7 +145,6 @@
     <string name="approve">Ухваліць</string>
     <string name="reject">Адхіліць</string>
     <string name="add_to_card">Дадаць у картку</string>
-    <string name="from_family_archive">З сямейнага архіва</string>
     <string name="failed_to_save_msg">Не ўдалося захаваць. Праверце падключэнне да інтэрнэту і паспрабуйце яшчэ раз</string>
     <string name="no_permission_to_change_request_msg">Няма правоў на змяненне заяўкі. Праверце, што ваш UID ёсць у OurMemory/Admins і правілы базы апублікаваныя</string>
     <plurals name="photos_count">
@@ -433,4 +432,11 @@
     <string name="edit_local">Пакінуць маё значэнне</string>
     <string name="edit_remote">Прыняць змену</string>
     <string name="edit_back">Вярнуцца да рэдагавання</string>
+    <string name="import_favorites">Імпарт з абранага на прыладзе</string>
+    <string name="import_selected">Дадаць выбраныя</string>
+    <string name="restore_stops">Пацвердзіце старыя адзнакі на бягучым маршруце. Нумары прыпынкаў: %1$s</string>
+    <string name="restore_visits">Пацвердзіць</string>
+    <string name="ignore_visits">Пакінуць у архіве</string>
+    <string name="map_unavailable">Карта недаступная</string>
+    <string name="missing_review_photo">Частка фота недаступная. Пасля ўхвалення яны не трапяць у картку.</string>
 </resources>

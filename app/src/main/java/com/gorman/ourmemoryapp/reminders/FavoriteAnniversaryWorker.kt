@@ -25,15 +25,19 @@ class FavoriteAnniversaryWorker(
         val entryPoint = EntryPointAccessors.fromApplication(applicationContext, ReminderEntryPoint::class.java)
         return runCatching { todayAnniversaries(entryPoint) }
             .onSuccess { reminders -> reminders.forEach { (veteran, anniversary) -> notify(veteran, anniversary) } }
-            .fold(onSuccess = { Result.success() }, onFailure = { Result.retry() })
+            .fold(onSuccess = { Result.success() }, onFailure = {
+                if (it is kotlinx.coroutines.CancellationException) throw it
+                Result.retry()
+            })
     }
 
     private suspend fun todayAnniversaries(entryPoint: ReminderEntryPoint): List<Pair<Veteran, Anniversary>> {
-        val favorites = entryPoint.favoritesRepository().observeFavorites().first()
         val isEnabled = entryPoint.settingsRepository().observeSettings().first().favoriteReminders
-        if (!isEnabled || favorites.isEmpty()) return emptyList()
+        if (!isEnabled) return emptyList()
+        val favorites = entryPoint.favoritesRepository().observeFavorites().first()
+        val records = if (favorites.isEmpty()) emptyList() else entryPoint.veteransRepository().getAllVeterans()
         val today = LocalDate.now(entryPoint.clock())
-        return entryPoint.veteransRepository().getAllVeterans()
+        return records
             .filter { it.id in favorites }
             .flatMap { veteran -> veteran.anniversariesOn(today).map { veteran to it } }
     }

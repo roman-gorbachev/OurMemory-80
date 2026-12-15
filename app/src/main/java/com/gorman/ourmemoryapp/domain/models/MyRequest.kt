@@ -8,5 +8,6 @@ data class MyRequest(
     val status: RequestStatus,
     val reply: String,
     val createdAt: Long,
-    val reviewedAt: Long
+    val reviewedAt: Long,
+    val owner: String = ""
 )

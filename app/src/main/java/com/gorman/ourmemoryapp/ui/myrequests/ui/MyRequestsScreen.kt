@@ -11,8 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.ui.common.ui.EmptyContent
@@ -31,7 +29,9 @@ fun MyRequestsScreen(
 ) {
     val state by myRequestsViewModel.uiState.collectAsStateWithLifecycle()
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { myRequestsViewModel.onScreenResumed() }
+    androidx.compose.runtime.LaunchedEffect(state) {
+        (state as? MyRequestsUiState.Success)?.let(myRequestsViewModel::onDisplayed)
+    }
 
     TopBarScaffold(title = stringResource(R.string.my_requests), onBackClick = onBackClick) {
         when (val current = state) {

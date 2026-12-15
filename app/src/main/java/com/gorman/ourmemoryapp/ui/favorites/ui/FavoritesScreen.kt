@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -24,11 +26,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,11 +69,19 @@ fun FavoritesScreen(
     val state by favoritesViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val error = stringResource(R.string.failed_to_save_msg)
+    LaunchedEffect(favoritesViewModel) {
+        favoritesViewModel.errors.collect {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(error)
+        }
+    }
     TopBarScaffold(title = stringResource(R.string.favorites), onBackClick = onBackClick) {
         when (val current = state) {
             FavoritesUiState.Loading -> LoadingContent()
             FavoritesUiState.Error -> ErrorContent()
             is FavoritesUiState.Success -> FavoritesList(
+                importContent = { ImportFavorites(favoritesViewModel, current.items) },
                 items = current.items,
                 snackbarHostState = snackbarHostState,
                 onVeteranClick = onVeteranClick,
@@ -84,7 +98,45 @@ fun FavoritesScreen(
 }
 
 @Composable
+private fun ImportFavorites(viewModel: FavoritesViewModel, existing: List<FavoriteVeteranUi>) {
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val (uid, all) = options ?: return
+    val candidates = all.filterNot { item -> existing.any { it.id == item.id } }
+    if (candidates.isEmpty()) return
+    var open by remember(uid) { mutableStateOf(false) }
+    var selected by remember(uid, candidates) { mutableStateOf(emptySet<String>()) }
+    val title = stringResource(R.string.import_favorites)
+    TextButton(onClick = { open = true }) { Text(title) }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(title) },
+            text = {
+                LazyColumn {
+                    items(candidates, key = { it.id }) { item ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(item.id in selected, { checked ->
+                                selected = if (checked) selected + item.id else selected - item.id
+                            })
+                            Text(item.name)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = selected.isNotEmpty(), onClick = {
+                    viewModel.importSelected(uid, selected)
+                    open = false
+                }) { Text(stringResource(R.string.import_selected)) }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+}
+
+@Composable
 private fun FavoritesList(
+    importContent: @Composable () -> Unit,
     items: ImmutableList<FavoriteVeteranUi>,
     snackbarHostState: SnackbarHostState,
     onVeteranClick: (String) -> Unit,
@@ -112,6 +164,7 @@ private fun FavoritesList(
         modifier = Modifier.fillMaxSize()
     ) {
         item { TopBarSpacer() }
+        item { importContent() }
         if (items.isEmpty()) {
             item {
                 EmptyContent(

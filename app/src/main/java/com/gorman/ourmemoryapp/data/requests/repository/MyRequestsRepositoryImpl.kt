@@ -11,13 +11,11 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import java.time.Clock
 import javax.inject.Inject
 
 class MyRequestsRepositoryImpl @Inject constructor(
     private val remoteDataSource: MyRequestsRemoteDataSource,
-    private val seenLocalDataSource: RequestsSeenLocalDataSource,
-    private val clock: Clock
+    private val seenLocalDataSource: RequestsSeenLocalDataSource
 ) : MyRequestsRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -32,15 +30,14 @@ class MyRequestsRepositoryImpl @Inject constructor(
     ) { submissions, feedback ->
         (submissions.map { it.toMyRequest() } + feedback.map { it.toMyRequest() })
             .filter { it.id.isNotBlank() }
+            .map { it.copy(owner = uid) }
             .sortedByDescending { it.createdAt }
     }
 
-    override fun observeUnseenCount() = combine(
-        observeMyRequests().catch { emit(emptyList()) },
-        seenLocalDataSource.observeSeenAt()
-    ) { requests, seenAt -> requests.count { it.reviewedAt > seenAt } }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeUnseenCount() = observeMyRequests()
+        .flatMapLatest { seenLocalDataSource.unseen(it) }
+        .catch { emit(0) }
 
-    override suspend fun markAllSeen() {
-        seenLocalDataSource.saveSeenAt(clock.millis())
-    }
+    override suspend fun markSeen(requests: List<MyRequest>) = seenLocalDataSource.markSeen(requests)
 }

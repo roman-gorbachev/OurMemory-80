@@ -11,6 +11,16 @@ class FavoritesLocalDataSourceImpl @Inject constructor(
     private val dataStore: DataStore<Preferences>
 ) : FavoritesLocalDataSource {
 
+    override fun legacy() = dataStore.data.map { it[LEGACY_KEY].orEmpty() }
+
+    private fun accountKey(uid: String) = stringSetPreferencesKey("favorites_user_" + uid)
+
+    override fun cached(uid: String) = dataStore.data.map { it[accountKey(uid)].orEmpty() }
+
+    override suspend fun cache(uid: String, ids: Set<String>) {
+        dataStore.edit { it[accountKey(uid)] = ids }
+    }
+
     override fun observe() = dataStore.data.map { it[FAVORITES_KEY].orEmpty() }
 
     override suspend fun set(veteranId: String, isFavorite: Boolean) {
@@ -28,6 +38,7 @@ class FavoritesLocalDataSourceImpl @Inject constructor(
     }
 
     companion object {
-        private val FAVORITES_KEY = stringSetPreferencesKey("favorite_veterans")
+        private val LEGACY_KEY = stringSetPreferencesKey("favorite_veterans")
+        private val FAVORITES_KEY = stringSetPreferencesKey("favorites_guest")
     }
 }

@@ -28,10 +28,11 @@ class MyRequestsViewModel @Inject constructor(
         veteransRepository.observeVeteranNames()
     ) { requests, names ->
         MyRequestsUiState.Success(
-            requests.map { it.toUi(veteranName = names[it.veteranId].orEmpty()) }.toPersistentList()
+            records = requests,
+            items = requests.map { it.toUi(veteranName = names[it.veteranId].orEmpty()) }.toPersistentList()
         )
     }.catch<MyRequestsUiState> { error ->
-        Log.e(LOG_TAG, "Failed to load my requests", error)
+        Log.e(LOG_TAG, "Failed to load my requests " + error.javaClass.simpleName)
         emit(MyRequestsUiState.Error)
     }.stateIn(
         scope = viewModelScope,
@@ -39,8 +40,8 @@ class MyRequestsViewModel @Inject constructor(
         initialValue = MyRequestsUiState.Loading
     )
 
-    fun onScreenResumed() {
-        viewModelScope.launch { myRequestsRepository.markAllSeen() }
+    fun onDisplayed(state: MyRequestsUiState.Success) {
+        viewModelScope.launch { myRequestsRepository.markSeen(state.records) }
     }
 
     companion object {

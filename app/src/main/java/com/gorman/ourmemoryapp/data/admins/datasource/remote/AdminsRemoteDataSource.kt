@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface AdminsRemoteDataSource {
     fun observeAdminUids(): Flow<Set<String>>
     fun observeSuperAdminUids(): Flow<Set<String>>
-    fun observeAccountEmails(): Flow<Map<String, String>>
+    fun observeAccountEmails(uids: Set<String>): Flow<Map<String, String>>
     suspend fun findUid(email: String): String?
     suspend fun isAdmin(uid: String): Boolean
     suspend fun setAdmin(uid: String)

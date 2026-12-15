@@ -19,6 +19,10 @@ object AuthModule {
 
     @Provides
     @Singleton
-    fun provideAuthRepository(auth: FirebaseAuth, @MemoryRoot root: DatabaseReference): AuthRepository =
-        AuthRepositoryImpl(AuthRemoteDataSourceImpl(auth, root), AccountIndexRemoteDataSourceImpl(root))
+    fun provideAuthRepository(
+        auth: FirebaseAuth,
+        @MemoryRoot root: DatabaseReference,
+        index: AccountIndexRemoteDataSourceImpl
+    ): AuthRepository =
+        AuthRepositoryImpl(AuthRemoteDataSourceImpl(auth, root), index)
 }

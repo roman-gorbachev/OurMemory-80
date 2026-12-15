@@ -4,6 +4,7 @@ import com.google.firebase.database.DatabaseReference
 import com.gorman.ourmemoryapp.data.firebase.DatabaseNodes
 import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
 import com.gorman.ourmemoryapp.data.firebase.observeValue
+import com.gorman.ourmemoryapp.data.firebase.validKey
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
@@ -18,15 +19,25 @@ class FavoritesRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun set(uid: String, veteranId: String, isFavorite: Boolean) {
-        favorites(uid).child(veteranId).setValue(if (isFavorite) true else null).await()
+        val reference = favorites(uid)
+        val id = validKey(veteranId)
+        if (isFavorite) {
+            reference.child(id).setValue(true).await()
+        } else {
+            val editorial = VeteranEditorialDataSource(root)
+            val removed = reference.get().await().children.mapNotNull { it.key }.filter {
+                it == id || (it.toLongOrNull() == null && editorial.alias(it) == id)
+            }
+            reference.updateChildren((removed + id).associateWith { null }).await()
+        }
     }
 
     override suspend fun addAll(uid: String, veteranIds: Set<String>) {
         if (veteranIds.isEmpty()) return
-        favorites(
-            uid
-        ).updateChildren(VeteranEditorialDataSource(root).resolvedIds(veteranIds).associateWith { true }).await()
+        val ids = VeteranEditorialDataSource(root).resolvedIds(veteranIds)
+        favorites(uid).updateChildren(ids.map(::validKey).associateWith { true }).await()
     }
 
-    private fun favorites(uid: String) = root.child(DatabaseNodes.USERS).child(uid).child(DatabaseNodes.FAVORITES)
+    private fun favorites(uid: String) =
+        root.child(DatabaseNodes.USERS).child(validKey(uid)).child(DatabaseNodes.FAVORITES)
 }

@@ -13,7 +13,6 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import java.time.Clock
 import javax.inject.Singleton
 
 @Module
@@ -25,11 +24,9 @@ object RequestsModule {
     fun provideMyRequestsRepository(
         auth: FirebaseAuth,
         @MemoryRoot root: DatabaseReference,
-        dataStore: DataStore<Preferences>,
-        clock: Clock
+        dataStore: DataStore<Preferences>
     ): MyRequestsRepository = MyRequestsRepositoryImpl(
         remoteDataSource = MyRequestsRemoteDataSourceImpl(auth, root),
-        seenLocalDataSource = RequestsSeenLocalDataSource(dataStore),
-        clock = clock
+        seenLocalDataSource = RequestsSeenLocalDataSource(dataStore)
     )
 }

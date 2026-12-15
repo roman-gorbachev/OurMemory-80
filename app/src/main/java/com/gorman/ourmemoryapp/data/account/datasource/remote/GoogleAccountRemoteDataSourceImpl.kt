@@ -20,6 +20,10 @@ class GoogleAccountRemoteDataSourceImpl @Inject constructor(
 
     private val accountVersion = MutableStateFlow(0)
 
+    override fun observeOwner() = combine(auth.observeCurrentUser(), accountVersion) { user, _ ->
+        user?.takeUnless { it.isAnonymous }?.uid
+    }.distinctUntilChanged()
+
     override fun observeAccount() = combine(auth.observeCurrentUser(), accountVersion) { user, _ ->
         user?.toVisitorAccount()
     }.distinctUntilChanged()
@@ -39,6 +43,7 @@ class GoogleAccountRemoteDataSourceImpl @Inject constructor(
             null
         }
         runCatching { user?.getIdToken(true)?.await() }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         accountVersion.update { it + 1 }
         return user?.toVisitorAccount()
     }

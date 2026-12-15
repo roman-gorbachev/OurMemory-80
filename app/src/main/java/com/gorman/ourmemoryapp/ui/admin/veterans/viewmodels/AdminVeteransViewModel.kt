@@ -46,9 +46,8 @@ class AdminVeteransViewModel @Inject constructor(
 
     fun setColor(id: String, color: String?) = viewModelScope.launch {
         runCatching { editorial.setColor(id, color) }
-            .onSuccess { reloads.update { it + 1 } }
             .onFailure {
-                Log.e(LOG_TAG, "Failed to write veteran color", it)
+                Log.e(LOG_TAG, "Failed to write veteran color " + it.javaClass.simpleName)
                 colorError.value = true
             }
     }
@@ -57,7 +56,8 @@ class AdminVeteransViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun observeAdminVeteransUiState() = reloads
-        .flatMapLatest { flow { emit(veteransRepository.getAllVeterans() to editorial.colors()) } }
+        .flatMapLatest { flow { emit(veteransRepository.getAllVeterans()) } }
+        .combine(editorial.colors()) { veterans, colors -> veterans to colors }
         .combine(search) { (veterans, colors), search ->
             AdminVeteransUiState.Success(
                 items = veterans
@@ -69,7 +69,7 @@ class AdminVeteransViewModel @Inject constructor(
             )
         }
         .catch<AdminVeteransUiState> { error ->
-            Log.e(LOG_TAG, "Failed to load veterans", error)
+            Log.e(LOG_TAG, "Failed to load veterans " + error.javaClass.simpleName)
             emit(AdminVeteransUiState.Error)
         }
 

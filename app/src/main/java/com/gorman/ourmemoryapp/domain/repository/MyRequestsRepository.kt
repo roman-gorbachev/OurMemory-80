@@ -6,5 +6,5 @@ import kotlinx.coroutines.flow.Flow
 interface MyRequestsRepository {
     fun observeMyRequests(): Flow<List<MyRequest>>
     fun observeUnseenCount(): Flow<Int>
-    suspend fun markAllSeen()
+    suspend fun markSeen(requests: List<MyRequest>)
 }

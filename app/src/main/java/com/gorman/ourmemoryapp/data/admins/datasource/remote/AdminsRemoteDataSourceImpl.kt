@@ -23,11 +23,14 @@ class AdminsRemoteDataSourceImpl @Inject constructor(
         snapshot.children.mapNotNull { it.key }.toSet()
     }
 
-    override fun observeAccountEmails() = root.child(DatabaseNodes.ACCOUNTS).observeValue().map { snapshot ->
-        snapshot.children.mapNotNull { account ->
-            val uid = account.child(UID).getValue(String::class.java) ?: return@mapNotNull null
-            uid to account.child(EMAIL).getValue(String::class.java).orEmpty()
-        }.toMap()
+    override fun observeAccountEmails(uids: Set<String>): kotlinx.coroutines.flow.Flow<Map<String, String>> {
+        if (uids.isEmpty()) return kotlinx.coroutines.flow.flowOf(emptyMap())
+        val queries = uids.map { uid ->
+            root.child(DatabaseNodes.ACCOUNTS).orderByChild(UID).equalTo(uid).observeValue().map { snapshot ->
+                uid to snapshot.children.firstOrNull()?.child(EMAIL)?.getValue(String::class.java).orEmpty()
+            }
+        }
+        return kotlinx.coroutines.flow.combine(queries) { it.toMap() }
     }
 
     override suspend fun findUid(email: String): String? = root.child(DatabaseNodes.ACCOUNTS)
