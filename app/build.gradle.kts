@@ -27,6 +27,7 @@ android {
         applicationId = "com.gorman.ourmemory"
         minSdk = 28
         targetSdk = 37
+        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
         versionCode = 1
         versionName = "1.0"
         buildConfigField("String", "MAPKIT_API_KEY", "\"$mapkitApiKey\"")
@@ -45,6 +46,14 @@ android {
     }
 
     buildTypes {
+        create("emulator") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".emulator"
+            versionNameSuffix = "-emulator"
+            matchingFallbacks += "debug"
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+        }
+
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -91,6 +100,7 @@ dependencies {
     implementation(libs.firebase.ai)
     implementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
+    add("emulatorImplementation", libs.firebase.appcheck.debug)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)

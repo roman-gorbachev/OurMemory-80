@@ -25,11 +25,19 @@ object SubmissionsModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance()
+    fun provideFirebaseAuth(): FirebaseAuth = FirebaseAuth.getInstance().apply {
+        if (com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS) {
+            useEmulator(EmulatorEndpoint.HOST, EmulatorEndpoint.AUTH)
+        }
+    }
 
     @Provides
     @Singleton
-    fun provideFirebaseStorage(): FirebaseStorage = FirebaseStorage.getInstance()
+    fun provideFirebaseStorage(): FirebaseStorage = FirebaseStorage.getInstance().apply {
+        if (com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS) {
+            useEmulator(EmulatorEndpoint.HOST, EmulatorEndpoint.STORAGE)
+        }
+    }
 
     @Provides
     @Singleton

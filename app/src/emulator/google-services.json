@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "123456789012",
+    "project_id": "demo-ourmemory",
+    "firebase_url": "https://demo-ourmemory-default-rtdb.firebaseio.com",
+    "storage_bucket": "demo-ourmemory.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:123456789012:android:1234567890abcdef",
+        "android_client_info": {
+          "package_name": "com.gorman.ourmemory.emulator"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "demo.invalid",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "demo-key"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

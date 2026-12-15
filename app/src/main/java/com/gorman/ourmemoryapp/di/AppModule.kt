@@ -43,7 +43,12 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFirebaseDatabase(): FirebaseDatabase {
-        return FirebaseDatabase.getInstance().apply { setPersistenceEnabled(true) }
+        return FirebaseDatabase.getInstance().apply {
+        if (com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS) {
+            useEmulator(EmulatorEndpoint.HOST, EmulatorEndpoint.DATABASE)
+        }
+        setPersistenceEnabled(true)
+    }
     }
 
     @Provides

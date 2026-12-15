@@ -27,9 +27,14 @@ class MyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        Firebase.appCheck.installAppCheckProviderFactory(AppCheckProviders.factory())
+        if (BuildConfig.USE_FIREBASE_EMULATORS) {
+            check(com.google.firebase.FirebaseApp.getInstance().options.projectId == "demo-ourmemory")
+        } else {
+            Firebase.appCheck.installAppCheckProviderFactory(AppCheckProviders.factory())
+        }
         MapKitFactory.setApiKey(BuildConfig.MAPKIT_API_KEY)
         MapKitFactory.initialize(this)
+        if (BuildConfig.USE_FIREBASE_EMULATORS) return
         FavoriteAnniversaryScheduler.schedule(this, Clock.systemDefaultZone())
         appScope.launch {
             if (settingsRepository.observeSettings().first().victoryDayReminder) {

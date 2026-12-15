@@ -29,10 +29,13 @@ object AiModule {
 
     @Provides
     @Singleton
-    fun provideFirebaseAi(): FirebaseAI = Firebase.ai(
+    fun provideFirebaseAi(): FirebaseAI {
+        check(!com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS)
+        return Firebase.ai(
         backend = GenerativeBackend.agentPlatform(),
         useLimitedUseAppCheckTokens = true
-    )
+        )
+    }
 
     @Provides
     @Singleton
@@ -42,9 +45,15 @@ object AiModule {
     @Provides
     @Singleton
     fun provideInscriptionRepository(
-        remoteDataSource: InscriptionRemoteDataSource,
+        remoteDataSource: dagger.Lazy<InscriptionRemoteDataSource>,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
-    ): InscriptionRepository = InscriptionRepositoryImpl(remoteDataSource, ioDispatcher)
+    ): InscriptionRepository = if (com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS) {
+        object : InscriptionRepository {
+            override suspend fun recognizeInscription(jpeg: ByteArray) = ""
+        }
+    } else {
+        InscriptionRepositoryImpl(remoteDataSource.get(), ioDispatcher)
+    }
 
     @Provides
     @Singleton
@@ -54,10 +63,15 @@ object AiModule {
     @Provides
     @Singleton
     fun provideSubmissionAnalysisRepository(
-        remoteDataSource: SubmissionAnalysisRemoteDataSource,
+        remoteDataSource: dagger.Lazy<SubmissionAnalysisRemoteDataSource>,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
-    ): SubmissionAnalysisRepository = SubmissionAnalysisRepositoryImpl(
-        remoteDataSource = remoteDataSource,
+    ): SubmissionAnalysisRepository = if (com.gorman.ourmemoryapp.BuildConfig.USE_FIREBASE_EMULATORS) {
+        object : SubmissionAnalysisRepository {
+            override suspend fun analyze(input: com.gorman.ourmemoryapp.domain.models.SubmissionAnalysisInput) =
+                com.gorman.ourmemoryapp.domain.models.SubmissionAnalysis()
+        }
+    } else SubmissionAnalysisRepositoryImpl(
+        remoteDataSource = remoteDataSource.get(),
         photoLoader = ReviewPhotoLoader(),
         gson = Gson(),
         ioDispatcher = ioDispatcher
