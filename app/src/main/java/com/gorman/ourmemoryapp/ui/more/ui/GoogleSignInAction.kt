@@ -9,6 +9,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -36,6 +37,8 @@ fun rememberGoogleSignInAction(onUiIntent: (MoreUiIntent) -> Unit): () -> Unit {
                     onUiIntent(MoreUiIntent.OnGoogleIdToken(idToken))
                 } catch (_: GetCredentialCancellationException) {
                     onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.IDLE))
+                } catch (_: NoCredentialException) {
+                    onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED))
                 } catch (_: GetCredentialException) {
                     onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED))
                 } catch (_: GoogleIdTokenParsingException) {

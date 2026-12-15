@@ -15,6 +15,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
+    testBuildType = "emulator"
     namespace = "com.gorman.ourmemoryapp"
     compileSdk {
         version = release(37) {
@@ -82,7 +83,15 @@ android {
     }
 }
 
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
+    }
+}
+
 dependencies {
+    androidTestImplementation(libs.android.test.runner)
+    androidTestImplementation(libs.junit)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

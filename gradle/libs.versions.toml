@@ -5,6 +5,7 @@ datastore = "1.2.1"
 work = "2.12.0"
 media3 = "1.11.1"
 junit = "4.13.2"
+android-test-runner = "1.6.2"
 accompanistFlowlayout = "0.36.0"
 agp = "9.3.2"
 appcompat = "1.8.0"
@@ -34,6 +35,7 @@ googleid = "1.2.1"
 litert = "1.4.2"
 
 [libraries]
+android-test-runner = { module = "androidx.test:runner", version.ref = "android-test-runner" }
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
