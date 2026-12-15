@@ -21,12 +21,13 @@ object ModerationModule {
     @Provides
     @Singleton
     fun provideModerationRepository(
+        @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context,
         auth: FirebaseAuth,
         storage: FirebaseStorage,
         @MemoryRoot root: DatabaseReference,
         veteransRepository: VeteransRepository
     ): ModerationRepository = ModerationRepositoryImpl(
-        remoteDataSource = ModerationRemoteDataSourceImpl(auth, storage, root),
+        remoteDataSource = ModerationRemoteDataSourceImpl(auth, storage, root, context),
         veteransRepository = veteransRepository
     )
 }

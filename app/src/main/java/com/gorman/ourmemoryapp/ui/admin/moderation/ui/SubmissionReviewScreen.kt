@@ -94,6 +94,9 @@ private fun SubmissionReviewContent(
                     .padding(horizontal = 16.dp)
             )
         }
+        if (state.photos.any { it.url.isBlank() }) {
+            item { Text(stringResource(R.string.missing_review_photo)) }
+        }
         if (state.photos.isNotEmpty()) {
             item {
                 ReviewPhotosRow(

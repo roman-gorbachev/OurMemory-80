@@ -51,6 +51,30 @@ class SubmissionReviewViewModelTest {
     ) = uiState.first { it is SubmissionReviewUiState.Success && predicate(it) } as SubmissionReviewUiState.Success
 
     @Test
+    fun duplicatePhotosCanBeToggledIndependently() = runTest {
+        val duplicate = submission.copy(photoPaths = listOf("0.jpg", "0.jpg"))
+        val repository = FakeModerationRepository(listOf(duplicate))
+        val screen = viewModel(repository)
+        screen.awaitSuccess()
+        screen.onUiIntent(SubmissionReviewUiIntent.OnPhotoToggle(1))
+        val photos = screen.awaitSuccess { !it.photos.last().isSelected }.photos
+        assertTrue(photos.first().isSelected)
+    }
+
+    @Test
+    fun liveDecisionClosesEditorWithoutReplacingDraft() = runTest {
+        val repository = FakeModerationRepository(listOf(submission))
+        val screen = viewModel(repository)
+        screen.awaitSuccess()
+        screen.onUiIntent(SubmissionReviewUiIntent.OnTextChange("draft"))
+        repository.submissions.value = listOf(submission.copy(status = ModerationStatus.APPROVED))
+        val state = screen.awaitSuccess { !it.isEditable }
+        assertEquals("draft", state.text)
+        screen.onUiIntent(SubmissionReviewUiIntent.OnRejectClick)
+        assertTrue(repository.rejections.isEmpty())
+    }
+
+    @Test
     fun loadsSubmissionWithVeteranNameAndAllPhotosSelected() = runTest {
         val state = viewModel(FakeModerationRepository(listOf(submission))).awaitSuccess()
 
@@ -67,7 +91,7 @@ class SubmissionReviewViewModelTest {
         viewModel.awaitSuccess()
 
         viewModel.onUiIntent(SubmissionReviewUiIntent.OnTextChange("Исправленный текст"))
-        viewModel.onUiIntent(SubmissionReviewUiIntent.OnPhotoToggle("https://storage/0.jpg"))
+        viewModel.onUiIntent(SubmissionReviewUiIntent.OnPhotoToggle(0))
         viewModel.onUiIntent(SubmissionReviewUiIntent.OnApproveClick("Из семейного архива"))
 
         assertTrue(viewModel.awaitSuccess { it.isFinished }.isFinished)

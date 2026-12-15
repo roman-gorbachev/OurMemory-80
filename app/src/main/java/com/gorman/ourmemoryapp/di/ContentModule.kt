@@ -22,11 +22,12 @@ object ContentModule {
     @Singleton
     fun provideContentEditorRepository(
         @MemoryRoot root: DatabaseReference,
+        auth: com.google.firebase.auth.FirebaseAuth,
         veteransRepository: VeteransRepository,
         burialsRepository: BurialsRepository,
         toursRepository: ToursRepository
     ): ContentEditorRepository = ContentEditorRepositoryImpl(
-        remoteDataSource = ContentRemoteDataSourceImpl(root),
+        remoteDataSource = ContentRemoteDataSourceImpl(root, auth),
         veteransRepository = veteransRepository,
         burialsRepository = burialsRepository,
         toursRepository = toursRepository

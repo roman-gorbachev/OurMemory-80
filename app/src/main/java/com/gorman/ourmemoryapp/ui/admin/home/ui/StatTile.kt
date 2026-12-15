@@ -23,13 +23,13 @@ import com.gorman.ourmemoryapp.R
 
 @Composable
 fun StatTile(
-    count: Int,
+    count: Int?,
     title: String,
     @DrawableRes iconRes: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hasNew = count > 0
+    val hasNew = count != null && count > 0
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(TILE_CORNER_RADIUS),
@@ -48,7 +48,7 @@ fun StatTile(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = count.toString(),
+                    text = count?.toString() ?: "—",
                     style = MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                     color = if (hasNew) {
@@ -70,7 +70,7 @@ fun StatTile(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            if (!hasNew) {
+            if (count == 0) {
                 Text(
                     text = stringResource(R.string.everything_is_reviewed_msg),
                     style = MaterialTheme.typography.bodySmall,

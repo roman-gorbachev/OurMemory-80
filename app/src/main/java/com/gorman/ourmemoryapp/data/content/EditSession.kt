@@ -15,8 +15,13 @@ import kotlinx.coroutines.tasks.await
 
 private val stopLanguages = setOf("be", "en", "zh")
 
-class EditSession(private val root: DatabaseReference) {
-    private val auth = FirebaseAuth.getInstance()
+private fun validate(path: String) {
+    require(path.substringBefore('/') in setOf("Veterans", "Burials", "Tours"))
+    com.gorman.ourmemoryapp.data.firebase.validKey(path.substringAfter('/', ""))
+    if (path.startsWith("Veterans/")) require(path.substringAfter("Veterans/veteran", "").isNotBlank())
+}
+
+class EditSession(private val root: DatabaseReference, private val auth: FirebaseAuth) {
     private val owner = auth.currentUser?.uid
 
     private fun verifyOwner() {
@@ -70,6 +75,8 @@ class EditSession(private val root: DatabaseReference) {
     }
 
     suspend fun <T : Any> open(path: String, type: Class<T>, editorialId: String? = null): Pair<T, VeteranEditorial?> {
+        validate(path)
+        verifyOwner()
         val (before, snapshot, metadata) = read(path, editorialId)
         val model = requireNotNull(snapshot.getValue(type))
         check(snapshot.child("id").value == (editorialId ?: path.substringAfter('/')))
@@ -141,6 +148,8 @@ class EditSession(private val root: DatabaseReference) {
         metadata: VeteranEditorial? = null,
         stopIndices: List<Int?> = emptyList()
     ) {
+        validate(path)
+        verifyOwner()
         check(path.substringAfter('/').isNotBlank() && (opened == null || opened == path))
         val id = path.substringAfter('/').removePrefix("veteran")
         val versionPath = "EditVersions/$path"
@@ -211,6 +220,8 @@ class EditSession(private val root: DatabaseReference) {
         }
 
     suspend fun delete(path: String, veteranId: String? = null) {
+        validate(path)
+        verifyOwner()
         check(opened == path && version(path) == revision)
         val updates = mutableMapOf<String, Any?>(path to null, "EditVersions/$path" to (revision + 1L))
         if (veteranId != null) {

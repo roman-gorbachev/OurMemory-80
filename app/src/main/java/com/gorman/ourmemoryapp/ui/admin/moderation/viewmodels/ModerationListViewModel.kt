@@ -37,7 +37,7 @@ class ModerationListViewModel @Inject constructor(
                 submissions.map { it.toItemUi(veteranName = names[it.veteranId].orEmpty()) }.toPersistentList()
             )
         }.catch<ModerationListUiState> { error ->
-            Log.e(LOG_TAG, "Failed to load submissions", error)
+            Log.e(LOG_TAG, "Failed to load submissions " + error.javaClass.simpleName)
             emit(ModerationListUiState.Error)
         }
 

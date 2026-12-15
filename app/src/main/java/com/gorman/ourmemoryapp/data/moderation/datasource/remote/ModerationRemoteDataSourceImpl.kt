@@ -30,19 +30,27 @@ import kotlin.coroutines.resumeWithException
 class ModerationRemoteDataSourceImpl @Inject constructor(
     private val auth: FirebaseAuth,
     private val storage: FirebaseStorage,
-    @param:MemoryRoot private val root: DatabaseReference
+    @param:MemoryRoot private val root: DatabaseReference,
+    @dagger.hilt.android.qualifiers.ApplicationContext context: android.content.Context
 ) : ModerationRemoteDataSource {
 
     private val submissionsReference = root.child(DatabaseNodes.SUBMISSIONS)
 
     override val reviewerUid get() = auth.currentUser?.uid
 
+    override fun observeSubmission(id: String) = submissionsReference
+        .child(com.gorman.ourmemoryapp.data.firebase.validKey(id))
+        .observeValue().map { snapshot ->
+            checkNotNull(snapshot.getValue(SubmissionDto::class.java)).also { check(it.id == id) }
+        }
+
     override fun observeSubmissions() = submissionsReference.observeValue().map { it.childrenAs<SubmissionDto>() }
 
     override suspend fun resolvePhotoUrl(photoPath: String) =
         storage.getReference(photoPath).downloadUrl.await().toString()
 
-    private val pending = PendingReviews()
+    private val pending =
+        PendingReviews(context.getSharedPreferences("review_tokens", android.content.Context.MODE_PRIVATE))
 
     override suspend fun approve(approval: SubmissionApproval) {
         decide(approval.submission.id, approval.reply, approval)
@@ -53,9 +61,12 @@ class ModerationRemoteDataSourceImpl @Inject constructor(
     }
 
     private suspend fun decide(id: String, reply: String, approval: SubmissionApproval?) {
-        require(id.isNotBlank())
+        com.gorman.ourmemoryapp.data.firebase.validKey(id)
         val uid = auth.currentUser?.uid ?: throw ModerationDeniedException()
-        val operation = pending.operation(uid, id, approval ?: reply)
+        approval?.submission?.veteranId?.let { com.gorman.ourmemoryapp.data.firebase.validKey(it) }
+        val operation = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            pending.operation(uid, id, approval ?: reply)
+        }
         val receipt = "ReviewReceipts/$id"
         val submission = "${DatabaseNodes.SUBMISSIONS}/$id"
         val veteran = approval?.submission?.veteranId?.let { "${DatabaseNodes.VETERANS}/${VeteranKeys.forId(it)}" }

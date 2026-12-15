@@ -1,10 +1,10 @@
 package com.gorman.ourmemoryapp.ui.admin.veterans.models
 
 import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.DESCRIPTION_SEPARATOR
-import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.LINK_MARKER
+import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.isMedia
 
 fun List<String>.toInfoBlocks(): List<InfoBlock> = map { entry ->
-    if (entry.contains(LINK_MARKER)) {
+    if (isMedia(entry)) {
         InfoBlock.Media(
             url = entry.substringBefore(DESCRIPTION_SEPARATOR),
             caption = entry.substringAfter(DESCRIPTION_SEPARATOR, missingDelimiterValue = "")

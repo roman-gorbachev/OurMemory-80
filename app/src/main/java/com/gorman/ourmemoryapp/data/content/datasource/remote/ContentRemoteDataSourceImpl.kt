@@ -12,14 +12,15 @@ import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
 import javax.inject.Inject
 
 class ContentRemoteDataSourceImpl @Inject constructor(
-    @param:MemoryRoot private val root: DatabaseReference
+    @param:MemoryRoot private val root: DatabaseReference,
+    private val auth: com.google.firebase.auth.FirebaseAuth
 ) : ContentRemoteDataSource {
 
     private val editorial = VeteranEditorialDataSource(root)
     private val burials = root.child(DatabaseNodes.BURIALS)
     private val tours = root.child(DatabaseNodes.TOURS)
 
-    override fun editSession() = com.gorman.ourmemoryapp.data.content.EditSession(root)
+    override fun editSession() = com.gorman.ourmemoryapp.data.content.EditSession(root, auth)
 
     override suspend fun saveVeteran(veteran: Veteran) {
         require(veteran.id.isNotBlank())
@@ -36,7 +37,7 @@ class ContentRemoteDataSourceImpl @Inject constructor(
     }
 
     override suspend fun resolveVeteranId(id: String) =
-        if (id.toLongOrNull() != null) id else editorial.aliases()[id] ?: id
+        editorial.alias(id) ?: id
 
     override suspend fun loadVeteranEditorial(id: String) = editorial.load(id)
 

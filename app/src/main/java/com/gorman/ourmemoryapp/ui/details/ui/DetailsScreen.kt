@@ -51,6 +51,12 @@ fun DetailsScreen(
     val candleState by detailsViewModel.candleState.collectAsStateWithLifecycle()
     val shouldAskNotifications by detailsViewModel.shouldAskNotifications.collectAsStateWithLifecycle()
     val isFavorite by detailsViewModel.isFavorite.collectAsStateWithLifecycle()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(detailsViewModel) {
+        detailsViewModel.favoriteErrors.collect {
+            android.widget.Toast.makeText(context, R.string.failed_to_save_msg, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     val listState = rememberLazyListState()
     val isHeroScrolledAway by rememberIsHeroScrolledAway(listState)
     val state = uiState
@@ -76,8 +82,7 @@ fun DetailsScreen(
                 candleState = candleState,
                 listState = listState,
                 onUiEvent = detailsViewModel::onUiEvent,
-                onShowOnMapClick = onShowOnMapClick,
-                onVeteranClick = onVeteranClick,
+                navigation = DetailsNavigation(onShowOnMapClick, onVeteranClick),
                 contributeSection = {
                     ContributeSection(
                         onAddToHistoryClick = { onAddToHistoryClick(state.veteran.id) },
@@ -113,6 +118,8 @@ fun DetailsScreen(
     }
 }
 
+private class DetailsNavigation(val map: (String) -> Unit, val veteran: (String) -> Unit)
+
 @Composable
 private fun DetailsContent(
     state: DetailsUiState.Success,
@@ -120,8 +127,7 @@ private fun DetailsContent(
     candleState: CandleState,
     listState: LazyListState,
     onUiEvent: (DetailsUiEvent) -> Unit,
-    onShowOnMapClick: (String) -> Unit,
-    onVeteranClick: (String) -> Unit,
+    navigation: DetailsNavigation,
     contributeSection: @Composable () -> Unit
 ) {
     LazyColumn(
@@ -150,7 +156,7 @@ private fun DetailsContent(
                     paragraphs = state.paragraphs,
                     links = state.biographyLinks,
                     formatBiography = true,
-                    onVeteranClick = onVeteranClick
+                    onVeteranClick = navigation.veteran
                 )
             }
         }
@@ -158,7 +164,7 @@ private fun DetailsContent(
             item { MediaGallery(title = stringResource(R.string.docs), media = state.media) }
         }
         state.burial?.let { burial ->
-            item { BurialSection(burial = burial, onShowOnMapClick = onShowOnMapClick) }
+            item { BurialSection(burial = burial, onShowOnMapClick = navigation.map) }
         }
         item { contributeSection() }
         item { Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }

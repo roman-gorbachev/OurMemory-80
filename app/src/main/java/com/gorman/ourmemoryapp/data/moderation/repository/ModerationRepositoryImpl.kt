@@ -19,6 +19,8 @@ class ModerationRepositoryImpl @Inject constructor(
 
     override val reviewerUid get() = remoteDataSource.reviewerUid
 
+    override fun observeSubmission(id: String) = remoteDataSource.observeSubmission(id).map { it.toDomain() }
+
     override fun observeSubmissions() = remoteDataSource.observeSubmissions().map { items ->
         items.filter { it.id.isNotBlank() }
             .map { it.toDomain() }
@@ -26,7 +28,14 @@ class ModerationRepositoryImpl @Inject constructor(
     }
 
     override suspend fun resolvePhotoUrls(photoPaths: List<String>) = coroutineScope {
-        photoPaths.map { path -> async { remoteDataSource.resolvePhotoUrl(path) } }.awaitAll()
+        photoPaths.map { path ->
+            async {
+                runCatching { remoteDataSource.resolvePhotoUrl(path) }.getOrElse {
+                    if (it is kotlinx.coroutines.CancellationException) throw it
+                    ""
+                }
+            }
+        }.awaitAll()
     }
 
     override suspend fun approve(approval: SubmissionApproval) {

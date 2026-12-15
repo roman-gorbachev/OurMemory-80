@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
@@ -26,18 +26,18 @@ import kotlinx.collections.immutable.ImmutableList
 fun ReviewPhotosRow(
     photos: ImmutableList<ReviewPhotoUi>,
     isEditable: Boolean,
-    onToggle: (String) -> Unit
+    onToggle: (Int) -> Unit
 ) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(photos, key = { it.url }) { photo ->
+        itemsIndexed(photos) { index, photo ->
             Box(
                 modifier = Modifier
                     .size(PHOTO_SIZE)
                     .clip(RoundedCornerShape(12.dp))
-                    .clickable(enabled = isEditable) { onToggle(photo.url) }
+                    .clickable(enabled = isEditable && photo.url.isNotBlank()) { onToggle(index) }
             ) {
                 AsyncImage(
                     model = photo.url,
@@ -49,8 +49,8 @@ fun ReviewPhotosRow(
                 )
                 Checkbox(
                     checked = photo.isSelected,
-                    onCheckedChange = { onToggle(photo.url) },
-                    enabled = isEditable,
+                    onCheckedChange = { onToggle(index) },
+                    enabled = isEditable && photo.url.isNotBlank(),
                     modifier = Modifier.align(Alignment.TopEnd)
                 )
             }

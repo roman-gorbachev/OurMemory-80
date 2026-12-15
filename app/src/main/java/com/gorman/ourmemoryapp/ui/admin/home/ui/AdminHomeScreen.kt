@@ -82,14 +82,14 @@ fun AdminHomeScreen(
             TilesRow {
                 ContentTile(
                     title = stringResource(R.string.veterans),
-                    subtitle = pluralStringResource(R.plurals.veteran_cards_count, counts.veterans, counts.veterans),
+                    subtitle = quantity(counts.veterans, R.plurals.veteran_cards_count),
                     iconRes = R.drawable.person,
                     onClick = { onNavigate(AdminHomeDestination.VETERANS) },
                     modifier = it
                 )
                 ContentTile(
                     title = stringResource(R.string.burial_places),
-                    subtitle = pluralStringResource(R.plurals.burial_places_count, counts.burials, counts.burials),
+                    subtitle = quantity(counts.burials, R.plurals.burial_places_count),
                     iconRes = R.drawable.monument,
                     onClick = { onNavigate(AdminHomeDestination.BURIALS) },
                     modifier = it
@@ -100,7 +100,7 @@ fun AdminHomeScreen(
             TilesRow {
                 ContentTile(
                     title = stringResource(R.string.tours),
-                    subtitle = pluralStringResource(R.plurals.routes_count, counts.tours, counts.tours),
+                    subtitle = quantity(counts.tours, R.plurals.routes_count),
                     iconRes = R.drawable.directions_walk,
                     onClick = { onNavigate(AdminHomeDestination.TOURS) },
                     modifier = it
@@ -150,3 +150,7 @@ private fun TilesRow(content: @Composable (Modifier) -> Unit) {
 
 private val SCREEN_PADDING = 16.dp
 private val ITEM_SPACING = 12.dp
+
+@Composable
+private fun quantity(value: Int?, @androidx.annotation.PluralsRes resource: Int): String =
+    value?.let { pluralStringResource(resource, it, it) } ?: "—"

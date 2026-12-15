@@ -5,9 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.BuildConfig
 import com.gorman.ourmemoryapp.R
-import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
 import com.gorman.ourmemoryapp.data.repository.AudioRepository
-import com.gorman.ourmemoryapp.data.settings.language.ContentLanguageProvider
 import com.gorman.ourmemoryapp.di.annotation.IoDispatcher
 import com.gorman.ourmemoryapp.domain.models.AudioItem
 import com.gorman.ourmemoryapp.domain.models.AudioPlaybackState
@@ -15,7 +13,7 @@ import com.gorman.ourmemoryapp.domain.models.Burial
 import com.gorman.ourmemoryapp.domain.models.CandleState
 import com.gorman.ourmemoryapp.domain.models.Veteran
 import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.DESCRIPTION_SEPARATOR
-import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.LINK_MARKER
+import com.gorman.ourmemoryapp.domain.models.VeteranInfoFormat.isMedia
 import com.gorman.ourmemoryapp.domain.repository.BurialsRepository
 import com.gorman.ourmemoryapp.domain.repository.CandlesRepository
 import com.gorman.ourmemoryapp.domain.repository.FavoritesRepository
@@ -58,8 +56,7 @@ class DetailsViewModel @AssistedInject constructor(
     private val candlesRepository: CandlesRepository,
     private val settingsRepository: SettingsRepository,
     private val favoritesRepository: FavoritesRepository,
-    private val editorial: VeteranEditorialDataSource,
-    private val contentLanguage: ContentLanguageProvider,
+    private val sources: DetailsSources,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -67,6 +64,8 @@ class DetailsViewModel @AssistedInject constructor(
     interface Factory {
         fun create(veteranId: String): DetailsViewModel
     }
+
+    val favoriteErrors = kotlinx.coroutines.flow.MutableSharedFlow<Unit>()
 
     val uiState = observeDetailsUiState().stateIn(
         scope = viewModelScope,
@@ -96,7 +95,7 @@ class DetailsViewModel @AssistedInject constructor(
         if (id == null) flowOf(CandleState()) else candlesRepository.observeCandleState(id)
     }
         .catch { error ->
-            Log.e(LOG_TAG, "Failed to observe candles for $veteranId", error)
+            Log.e(LOG_TAG, "Failed to observe candles " + error.javaClass.simpleName)
             emit(CandleState())
         }
         .stateIn(
@@ -129,9 +128,10 @@ class DetailsViewModel @AssistedInject constructor(
             DetailsUiEvent.OnNotificationsAsked -> viewModelScope.launch { settingsRepository.markNotificationsAsked() }
             DetailsUiEvent.OnFavoriteClick -> viewModelScope.launch {
                 (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let {
-                    favoritesRepository.toggle(
-                it
-            )
+                    runCatching { favoritesRepository.toggle(it) }.onFailure { error ->
+                        if (error is kotlinx.coroutines.CancellationException) throw error
+                        favoriteErrors.emit(Unit)
+                    }
                 }
             }
         }
@@ -146,7 +146,7 @@ class DetailsViewModel @AssistedInject constructor(
             )
                 }
             }
-                .onFailure { Log.e(LOG_TAG, "Failed to light a candle for $veteranId", it) }
+                .onFailure { Log.e(LOG_TAG, "Failed to light a candle " + it.javaClass.simpleName) }
         }
     }
 
@@ -155,11 +155,10 @@ class DetailsViewModel @AssistedInject constructor(
     }
 
     private fun observeDetailsUiState(): Flow<DetailsUiState> = flow<DetailsUiState> {
-        val id = if (veteranId.toLongOrNull() != null) {
-            veteranId
-        } else {
-            runCatching { editorial.aliases()[veteranId] }.getOrNull() ?: veteranId
-        }
+        val id = runCatching { sources.editorial.alias(veteranId) }.getOrElse {
+            if (it is kotlinx.coroutines.CancellationException) throw it
+            null
+        } ?: veteranId
         val (veterans, burials) = coroutineScope {
             val veterans = async {
                 val current = veteranRepository.getAllVeterans()
@@ -174,10 +173,10 @@ class DetailsViewModel @AssistedInject constructor(
             veterans.await() to burials.await()
         }
         val veteran = veterans.first { it.id == id }
-        val (links, paragraphs) = veteran.veteransInfo.partition { it.contains(LINK_MARKER) }
-        val language = contentLanguage.current()?.key ?: "ru"
+        val (links, paragraphs) = veteran.veteransInfo.partition { isMedia(it) }
+        val language = sources.contentLanguage.current()?.key ?: "ru"
         val translation = veteran.translations[language]
-        val savedLinks = runCatching { editorial.links(veteran.id) }.getOrDefault(emptyMap())
+        val savedLinks = runCatching { sources.editorial.links(veteran.id) }.getOrDefault(emptyMap())
         val knownIds = veterans.map { it.id }.toSet()
         val biography = buildList {
             add(Triple("allInfo", veteran.allInfo, translation?.allInfo?.isNotBlank() == true))
@@ -195,7 +194,7 @@ class DetailsViewModel @AssistedInject constructor(
             DetailsUiState.Success(
                 veteran = veteran,
                 rewards = parseRewards(veteran.rewards).toPersistentList(),
-                paragraphs = biographyLinks.keys.toPersistentList(),
+                paragraphs = biography.map { it.second.trim() }.toPersistentList(),
                 biographyLinks = biographyLinks,
                 media = resolveMedia(links).toPersistentList(),
                 audio = audioFor(veteran),
@@ -206,13 +205,13 @@ class DetailsViewModel @AssistedInject constructor(
     }.flowOn(
         ioDispatcher
     ).catch { error ->
-        Log.e(LOG_TAG, "Failed to load veteran $veteranId", error)
+        Log.e(LOG_TAG, "Failed to load veteran " + error.javaClass.simpleName)
         emit(DetailsUiState.Error)
     }
 
     private suspend fun loadBurials(): List<Burial> {
         return runCatching { burialsRepository.getAllBurials() }
-            .onFailure { Log.e(LOG_TAG, "Failed to load burials", it) }
+            .onFailure { Log.e(LOG_TAG, "Failed to load burials " + it.javaClass.simpleName) }
             .getOrDefault(emptyList())
     }
 
