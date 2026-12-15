@@ -37,7 +37,10 @@ fun BiographyEditorField(
     val current = if (input.text == value) input else TextFieldValue(value)
     OutlinedTextField(
         value = current,
-        onValueChange = { input = it; if (it.text != value) onValueChange(it.text) },
+        onValueChange = {
+            input = it;
+        if (it.text != value) onValueChange(it.text)
+        },
         label = { Text(stringResource(label)) },
         placeholder = placeholder,
         minLines = minLines,
@@ -46,7 +49,10 @@ fun BiographyEditorField(
     )
     TextButton(
         enabled = !state.isSaving && !current.selection.collapsed,
-        onClick = { selected = current.selection; search = "" }
+        onClick = {
+            selected = current.selection;
+        search = ""
+        }
     ) { Text(stringResource(R.string.add_veteran_link)) }
 
     state.form.editorial.links[state.form.language?.key ?: "ru"].orEmpty()
@@ -73,12 +79,23 @@ fun BiographyEditorField(
                         label = { Text(stringResource(R.string.search_by_name)) }
                     )
                 }
-                items(state.veterans.filter {
+                items(
+                    state.veterans.filter {
                     it.id != state.form.id && it.name.contains(search.trim(), ignoreCase = true)
-                }, key = { it.id }) { veteran ->
+                },
+                    key = { it.id }
+                ) { veteran ->
                     TextButton(onClick = {
                         if (range.max <= value.length && value.substring(range.min, range.max).isNotBlank()) {
-                            onIntent(VeteranEditorUiIntent.OnBiographyLinkChange(field, value, range.min, range.max, veteran.id))
+                            onIntent(
+                                VeteranEditorUiIntent.OnBiographyLinkChange(
+                                    field,
+                                    value,
+                                    range.min,
+                                    range.max,
+                                    veteran.id
+                                )
+                            )
                         }
                         selected = null
                     }) { Text("${veteran.name} · ${veteran.years} · #${veteran.id}") }

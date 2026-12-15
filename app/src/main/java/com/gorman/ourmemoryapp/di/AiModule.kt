@@ -70,10 +70,12 @@ object AiModule {
             override suspend fun analyze(input: com.gorman.ourmemoryapp.domain.models.SubmissionAnalysisInput) =
                 com.gorman.ourmemoryapp.domain.models.SubmissionAnalysis()
         }
-    } else SubmissionAnalysisRepositoryImpl(
+    } else {
+        SubmissionAnalysisRepositoryImpl(
         remoteDataSource = remoteDataSource.get(),
         photoLoader = ReviewPhotoLoader(),
         gson = Gson(),
         ioDispatcher = ioDispatcher
     )
+    }
 }

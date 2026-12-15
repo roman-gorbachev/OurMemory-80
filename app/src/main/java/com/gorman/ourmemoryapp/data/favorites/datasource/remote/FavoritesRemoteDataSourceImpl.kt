@@ -23,7 +23,9 @@ class FavoritesRemoteDataSourceImpl @Inject constructor(
 
     override suspend fun addAll(uid: String, veteranIds: Set<String>) {
         if (veteranIds.isEmpty()) return
-        favorites(uid).updateChildren(VeteranEditorialDataSource(root).resolvedIds(veteranIds).associateWith { true }).await()
+        favorites(
+            uid
+        ).updateChildren(VeteranEditorialDataSource(root).resolvedIds(veteranIds).associateWith { true }).await()
     }
 
     private fun favorites(uid: String) = root.child(DatabaseNodes.USERS).child(uid).child(DatabaseNodes.FAVORITES)

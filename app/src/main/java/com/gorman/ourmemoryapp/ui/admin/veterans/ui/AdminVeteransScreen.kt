@@ -3,8 +3,8 @@ package com.gorman.ourmemoryapp.ui.admin.veterans.ui
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,25 +16,25 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -101,7 +101,11 @@ fun AdminVeteransScreen(
                     )
                 }
                 items(current.items, key = { it.id }) { item ->
-                    AdminVeteranRow(item = item, onClick = { onVeteranClick(item.id) }, onColor = { adminVeteransViewModel.setColor(item.id, it) })
+                    AdminVeteranRow(
+                        item = item,
+                        onClick = { onVeteranClick(item.id) },
+                        onColor = { adminVeteransViewModel.setColor(item.id, it) }
+                    )
                 }
             }
         }
@@ -175,16 +179,29 @@ private fun VeteranColorMenu(color: String?, onColor: (String?) -> Unit) {
         IconButton(onClick = { expanded = true }, modifier = Modifier.semantics { contentDescription = label }) {
             val dot = Modifier.size(MARK_SIZE).clip(CircleShape)
             Box(
-                if (current == null) dot.border(MARK_BORDER, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
-                else dot.background(current.second)
+                if (current == null) {
+                    dot.border(MARK_BORDER, MaterialTheme.colorScheme.onSurfaceVariant, CircleShape)
+                } else {
+                    dot.background(current.second)
+                }
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.veteran_color_none)) },
-                onClick = { expanded = false; onColor(null) })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.veteran_color_none)) },
+                onClick = {
+                    expanded = false;
+                onColor(null)
+                }
+            )
             veteranColors.forEach { (key, item) ->
-                DropdownMenuItem(text = { Text(stringResource(item.first)) },
-                    onClick = { expanded = false; onColor(key) })
+                DropdownMenuItem(
+                    text = { Text(stringResource(item.first)) },
+                    onClick = {
+                        expanded = false;
+                    onColor(key)
+                    }
+                )
             }
         }
     }

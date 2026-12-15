@@ -84,7 +84,11 @@ class VeteranEditorViewModel @Inject constructor(
 
     private fun onFieldIntent(intent: VeteranEditorUiIntent) {
         when (intent) {
-            is VeteranEditorUiIntent.OnCommentChange -> updateForm { it.copy(editorial = it.editorial.copy(comment = intent.comment)) }
+            is VeteranEditorUiIntent.OnCommentChange -> updateForm {
+                it.copy(
+                editorial = it.editorial.copy(comment = intent.comment)
+            )
+            }
             is VeteranEditorUiIntent.OnBiographyLinkChange -> changeLink(intent)
             is VeteranEditorUiIntent.OnLanguageChange -> updateForm { it.copy(language = intent.language) }
             is VeteranEditorUiIntent.OnNameChange -> updateForm { form ->
@@ -135,11 +139,15 @@ class VeteranEditorViewModel @Inject constructor(
                 val after = intent.block
                 val updated = if (before is InfoBlock.Paragraph && after is InfoBlock.Paragraph) {
                     form.moveLinks("paragraph", before.text, after.text)
-                } else form
+                } else {
+                    form
+                }
                 updated.withText { text ->
-                    text.copy(blocks = text.blocks.mapIndexed { index, block ->
+                    text.copy(
+                        blocks = text.blocks.mapIndexed { index, block ->
                         if (index == intent.index) after else block
-                    }.toPersistentList())
+                    }.toPersistentList()
+                    )
                 }
             }
             is VeteranEditorUiIntent.OnBlockMove -> updateBlocks { it.moved(intent.index, intent.offset) }
@@ -170,7 +178,11 @@ class VeteranEditorViewModel @Inject constructor(
                 }
             } ?: veterans.first { it.id == id }.toForm().copy(editorial = contentEditorRepository.loadVeteranEditorial(id))
         }
-        return LoadedEditor(form = form, burials = burials.map { it.toExternalModel() }.toPersistentList(), veterans = veterans)
+        return LoadedEditor(
+            form = form,
+            burials = burials.map { it.toExternalModel() }.toPersistentList(),
+            veterans = veterans
+        )
     }
 
     private fun observeVeteranEditorUiState() = combine(loadedEditor, editedForm, status) { result, form, status ->
@@ -231,7 +243,8 @@ class VeteranEditorViewModel @Inject constructor(
         if (!form.isValid) return
         runWrite {
             val veteran = form.copy(id = ensureId()).toVeteran()
-            val metadata = form.editorial.copy(links = form.editorial.links.mapValues { (language, links) ->
+            val metadata = form.editorial.copy(
+                links = form.editorial.links.mapValues { (language, links) ->
                 val translation = veteran.translations[language]
                 links.mapNotNull { link ->
                     val sources = when (link.field) {
@@ -242,7 +255,8 @@ class VeteranEditorViewModel @Inject constructor(
                     val source = sources.firstOrNull { it == link.text || it == link.text.trim() }
                     source?.let(link::afterEdit)
                 }
-            }.filterValues { it.isNotEmpty() })
+            }.filterValues { it.isNotEmpty() }
+            )
             if (edits == null) {
                 contentEditorRepository.saveVeteran(veteran, metadata)
             } else {
@@ -264,7 +278,9 @@ class VeteranEditorViewModel @Inject constructor(
             it.field == intent.field && it.text == intent.text && it.start < intent.end && intent.start < it.end
         }
         val link = intent.targetId?.let { BiographyLink(intent.field, intent.text, intent.start, intent.end, it) }
-        form.copy(editorial = form.editorial.copy(links = form.editorial.links + (language to (links + listOfNotNull(link)))))
+        form.copy(
+            editorial = form.editorial.copy(links = form.editorial.links + (language to (links + listOfNotNull(link))))
+        )
     }
 
     private fun VeteranForm.moveLinks(field: String, before: String, next: String): VeteranForm {

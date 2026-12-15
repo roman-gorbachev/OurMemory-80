@@ -2,14 +2,14 @@ package com.gorman.ourmemoryapp.data.candles.repository
 
 import com.gorman.ourmemoryapp.data.candles.datasource.local.CandlesLocalDataSource
 import com.gorman.ourmemoryapp.data.candles.datasource.remote.CandlesRemoteDataSource
-import com.gorman.ourmemoryapp.domain.models.CandleState
 import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
+import com.gorman.ourmemoryapp.domain.models.CandleState
 import com.gorman.ourmemoryapp.domain.repository.CandlesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -23,12 +23,14 @@ class CandlesRepositoryImpl @Inject constructor(
 
     override fun observeCandleState(veteranId: String): Flow<CandleState> = flow {
         migrateLocalDate(veteranId)
-        emitAll(combine(
+        emitAll(
+            combine(
             remoteDataSource.observeCandles(veteranId),
             localDataSource.observeLastLitDate(veteranId)
         ) { count, lastLitDate ->
             CandleState(count = count, isLitToday = lastLitDate == today())
-        })
+        }
+        )
     }
 
     override suspend fun lightCandle(veteranId: String) {

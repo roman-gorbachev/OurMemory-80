@@ -1,9 +1,9 @@
 package com.gorman.ourmemoryapp.data.favorites.repository
 
-import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
 import com.gorman.ourmemoryapp.data.account.datasource.remote.GoogleAccountRemoteDataSource
 import com.gorman.ourmemoryapp.data.favorites.datasource.local.FavoritesLocalDataSource
 import com.gorman.ourmemoryapp.data.favorites.datasource.remote.FavoritesRemoteDataSource
+import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
 import com.gorman.ourmemoryapp.domain.repository.FavoritesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

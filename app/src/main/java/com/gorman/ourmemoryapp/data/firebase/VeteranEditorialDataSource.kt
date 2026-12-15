@@ -1,13 +1,13 @@
 package com.gorman.ourmemoryapp.data.firebase
 
-import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
-import com.gorman.ourmemoryapp.domain.models.BiographyLink
-import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
 import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
-import com.google.firebase.database.DatabaseError
+import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
+import com.gorman.ourmemoryapp.domain.models.BiographyLink
+import com.gorman.ourmemoryapp.domain.models.VeteranEditorial
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
@@ -49,7 +49,8 @@ class VeteranEditorialDataSource @Inject constructor(@param:MemoryRoot private v
         val reference = root.child(SEQUENCE)
         val seed = checkNotNull(reference.get().await().getValue(Long::class.java))
         return suspendCancellableCoroutine { continuation ->
-            reference.runTransaction(object : Transaction.Handler {
+            reference.runTransaction(
+                object : Transaction.Handler {
                 override fun doTransaction(currentData: MutableData): Transaction.Result {
                     val current = currentData.getValue(Long::class.java) ?: seed
                     if (current !in 0 until MAX_ID) return Transaction.abort()
@@ -62,10 +63,14 @@ class VeteranEditorialDataSource @Inject constructor(@param:MemoryRoot private v
                     if (committed && id != null) {
                         continuation.resume(id.toString())
                     } else {
-                        continuation.resumeWithException(error?.toException() ?: IllegalStateException("Veteran ID allocation failed"))
+                        continuation.resumeWithException(
+                            error?.toException() ?: IllegalStateException("Veteran ID allocation failed")
+                        )
                     }
                 }
-            }, false)
+            },
+                false
+            )
         }
     }
 

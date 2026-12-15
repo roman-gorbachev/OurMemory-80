@@ -5,8 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.gorman.ourmemoryapp.BuildConfig
 import com.gorman.ourmemoryapp.R
-import com.gorman.ourmemoryapp.data.repository.AudioRepository
 import com.gorman.ourmemoryapp.data.firebase.VeteranEditorialDataSource
+import com.gorman.ourmemoryapp.data.repository.AudioRepository
 import com.gorman.ourmemoryapp.data.settings.language.ContentLanguageProvider
 import com.gorman.ourmemoryapp.di.annotation.IoDispatcher
 import com.gorman.ourmemoryapp.domain.models.AudioItem
@@ -105,7 +105,9 @@ class DetailsViewModel @AssistedInject constructor(
             initialValue = CandleState()
         )
 
-    val isFavorite = favoritesRepository.observeFavorites().combine(canonicalId) { favorites, id -> id != null && id in favorites }
+    val isFavorite = favoritesRepository.observeFavorites().combine(
+        canonicalId
+    ) { favorites, id -> id != null && id in favorites }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -125,13 +127,25 @@ class DetailsViewModel @AssistedInject constructor(
             is DetailsUiEvent.OnAudioAction -> onAudioAction(event.action)
             DetailsUiEvent.OnLightCandleClick -> lightCandle()
             DetailsUiEvent.OnNotificationsAsked -> viewModelScope.launch { settingsRepository.markNotificationsAsked() }
-            DetailsUiEvent.OnFavoriteClick -> viewModelScope.launch { (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let { favoritesRepository.toggle(it) } }
+            DetailsUiEvent.OnFavoriteClick -> viewModelScope.launch {
+                (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let {
+                    favoritesRepository.toggle(
+                it
+            )
+                }
+            }
         }
     }
 
     private fun lightCandle() {
         viewModelScope.launch {
-            runCatching { (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let { candlesRepository.lightCandle(it) } }
+            runCatching {
+                (uiState.value as? DetailsUiState.Success)?.veteran?.id?.let {
+                    candlesRepository.lightCandle(
+                it
+            )
+                }
+            }
                 .onFailure { Log.e(LOG_TAG, "Failed to light a candle for $veteranId", it) }
         }
     }
@@ -141,13 +155,17 @@ class DetailsViewModel @AssistedInject constructor(
     }
 
     private fun observeDetailsUiState(): Flow<DetailsUiState> = flow<DetailsUiState> {
-        val id = if (veteranId.toLongOrNull() != null) veteranId else {
+        val id = if (veteranId.toLongOrNull() != null) {
+            veteranId
+        } else {
             runCatching { editorial.aliases()[veteranId] }.getOrNull() ?: veteranId
         }
         val (veterans, burials) = coroutineScope {
             val veterans = async {
                 val current = veteranRepository.getAllVeterans()
-                if (id == veteranId || current.any { it.id == id }) current else {
+                if (id == veteranId || current.any { it.id == id }) {
+                    current
+                } else {
                     veteranRepository.invalidate()
                     veteranRepository.getAllVeterans()
                 }

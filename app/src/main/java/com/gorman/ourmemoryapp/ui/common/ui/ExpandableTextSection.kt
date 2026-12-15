@@ -101,7 +101,9 @@ internal fun sectionText(
         if (link.validIn(paragraph) && link.start >= offset) {
             val annotation = LinkAnnotation.Clickable(
                 tag = link.targetId,
-                styles = TextLinkStyles(style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
+                styles = TextLinkStyles(
+                    style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)
+                ),
                 linkInteractionListener = { onVeteranClick(link.targetId) }
             )
             addLink(annotation, link.start, link.end)

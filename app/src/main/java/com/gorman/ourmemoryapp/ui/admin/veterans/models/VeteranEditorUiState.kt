@@ -1,7 +1,7 @@
 package com.gorman.ourmemoryapp.ui.admin.veterans.models
 
-import com.gorman.ourmemoryapp.ui.common.models.BurialUi
 import com.gorman.ourmemoryapp.domain.models.Veteran
+import com.gorman.ourmemoryapp.ui.common.models.BurialUi
 import kotlinx.collections.immutable.ImmutableList
 
 sealed interface VeteranEditorUiState {
