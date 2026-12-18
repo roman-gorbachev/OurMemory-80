@@ -422,6 +422,7 @@
     <string name="fifty_years_ussr_armed_forces">Юбилейная медаль «50 лет Вооружённых сил СССР»</string>
     <string name="sixty_years_ussr_armed_forces">Юбилейная медаль «60 лет Вооружённых сил СССР»</string>
     <string name="moscow_800th_anniversary">Медаль «В память 800-летия Москвы»</string>
+    <string name="kutuzov_second">Орден Кутузова II степени</string>
     <string name="veteran_admin_comment">Комментарий администратора</string>
     <string name="add_veteran_link">Добавить ссылку на анкету</string>
     <string name="remove_veteran_link">Снять ссылку: %1$s</string>

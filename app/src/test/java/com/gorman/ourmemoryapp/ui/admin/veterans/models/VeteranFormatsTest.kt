@@ -12,9 +12,13 @@ class VeteranFormatsTest {
 
     @Test
     fun newRewardsPreserveDegreesAndRepeatedAwardsOnSave() {
-        val stored = "8,17,20,33,34,37,37,38,38,39,39,52"
+        val stored = "8,15,17,20,28,33,34,37,37,38,38,39,39,52,53"
         val counts = stored.toRewardCounts()
 
+        assertEquals(1, counts[Reward.TWENTY_YEARS_RED_ARMY])
+        assertEquals(1, counts[Reward.LABOUR_RED_BANNER])
+        assertEquals(1, counts[Reward.KUTUZOV_FIRST])
+        assertEquals(1, counts[Reward.KUTUZOV_SECOND])
         assertEquals(1, counts[Reward.PATRIOTIC_WAR_FIRST])
         assertEquals(1, counts[Reward.PATRIOTIC_WAR_SECOND])
         assertEquals(2, counts[Reward.SAINT_ANNA])

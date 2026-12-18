@@ -39,11 +39,9 @@ enum class Reward(
     ),
     TWENTY_YEARS_RED_ARMY(
         15,
-        R.drawable.reward_placeholder,
+        R.drawable.twenty_years_red_army,
         R.string.twenty_years_red_army,
-        "https://upload.wikimedia.org/wikipedia/commons/1/18/Medal_%C2%AB20_Years_Since_the_Creation_" +
-            "of_the_Worker%27s_and_Peasants%27_Red_Army%C2%BB.jpg",
-        "https://commons.wikimedia.org/wiki/File:Medal_%C2%AB20_Years_Since_the_Creation_" +
+        imageSource = "https://commons.wikimedia.org/wiki/File:Medal_%C2%AB20_Years_Since_the_Creation_" +
             "of_the_Worker%27s_and_Peasants%27_Red_Army%C2%BB.jpg"
     ),
     DEFENCE_OF_CAUCASUS(
@@ -55,11 +53,9 @@ enum class Reward(
     ),
     LABOUR_RED_BANNER(
         17,
-        R.drawable.reward_placeholder,
+        R.drawable.labour_red_banner,
         R.string.labour_red_banner,
-        "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Order_of_Red_Banner_of_Labor.svg/" +
-            "250px-Order_of_Red_Banner_of_Labor.svg.png",
-        "https://commons.wikimedia.org/wiki/File:Order_of_Red_Banner_of_Labor.svg"
+        imageSource = "https://commons.wikimedia.org/wiki/File:Order_of_Red_Banner_of_Labor_thumb.png"
     ),
     VICTORY_OVER_JAPAN(
         18,
@@ -303,6 +299,12 @@ enum class Reward(
         "https://upload.wikimedia.org/wikipedia/commons/c/c3/800th_anniversary_of_Moscow_OBVERSE.jpg?utm_so" +
             "urce=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
         "https://commons.wikimedia.org/wiki/File:800th_anniversary_of_Moscow_OBVERSE.jpg"
+    ),
+    KUTUZOV_SECOND(
+        53,
+        R.drawable.kutuzov_2,
+        R.string.kutuzov_second,
+        imageSource = "https://commons.wikimedia.org/wiki/File:Order_of_Mikhail_Kutuzov_2nd_class_2nd_type.png"
     );
 
     companion object {
