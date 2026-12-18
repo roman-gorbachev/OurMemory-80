@@ -10,6 +10,7 @@ import com.gorman.ourmemoryapp.data.firebase.DatabaseNodes
 import com.gorman.ourmemoryapp.data.firebase.observeValue
 import com.gorman.ourmemoryapp.data.moderation.model.SubmissionStatusValues
 import com.gorman.ourmemoryapp.di.annotation.MemoryRoot
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.net.HttpURLConnection
@@ -23,13 +24,17 @@ class AdminCounts @Inject constructor(@param:MemoryRoot private val root: Databa
     private fun count(node: String, status: String) = root.child(node).orderByChild("status")
         .equalTo(status).observeValue().map { it.childrenCount.toInt() }
 
-    suspend fun size(node: String): Int? = runCatching {
-        if (BuildConfig.USE_FIREBASE_EMULATORS) {
-            root.child(node).get().await().childrenCount.toInt()
-        } else {
-            shallow(node, Firebase.appCheck.getAppCheckToken(false).await().token)
+    suspend fun size(node: String): Int? {
+        if (!BuildConfig.USE_FIREBASE_EMULATORS) {
+            runCatching {
+                shallow(node, Firebase.appCheck.getAppCheckToken(false).await().token)
+            }.onSuccess { return it }
+                .onFailure { if (it is CancellationException) throw it }
         }
-    }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        return runCatching {
+            root.child(node).get().await().childrenCount.toInt()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+    }
 
     private fun shallow(node: String, token: String): Int {
         val url = URI.create(root.child(node).toString() + ".json?shallow=true").toURL()
