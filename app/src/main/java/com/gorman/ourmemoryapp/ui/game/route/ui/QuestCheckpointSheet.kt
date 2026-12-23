@@ -33,7 +33,7 @@ fun QuestCheckpointSheet(
     onAnswer: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val name = if (useBelarusian) stop.nameBe else stop.nameRu
+    val name = if (useBelarusian) stop.titleBe else stop.titleRu
     val story = if (useBelarusian) stop.storyBe else stop.storyRu
     val question = if (useBelarusian) stop.questionBe else stop.questionRu
     val options = if (useBelarusian) stop.optionsBe else stop.optionsRu

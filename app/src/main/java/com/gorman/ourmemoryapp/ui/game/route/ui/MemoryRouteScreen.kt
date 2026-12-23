@@ -103,7 +103,7 @@ fun MemoryRouteScreen(
             )
         }
         if (state.showQrScanner) {
-            val stopName = state.currentStop?.let { if (useBe) it.nameBe else it.nameRu }.orEmpty()
+            val stopName = state.currentStop?.let { if (useBe) it.titleBe else it.titleRu }.orEmpty()
             QuestQrScannerOverlay(
                 stopName = stopName,
                 onClose = viewModel::closeQrScanner,
@@ -205,14 +205,9 @@ private fun StopActionCard(
                 }
             }
             Text(
-                text = if (useBe) stop.nameBe else stop.nameRu,
+                text = if (useBe) stop.titleBe else stop.titleRu,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stop.years,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (qrMismatch) {
                 Text(
@@ -256,7 +251,7 @@ private fun StopActionCard(
 }
 
 private fun openWalkingDirections(context: Context, stop: QuestStop, useBe: Boolean) {
-    val label = Uri.encode(if (useBe) stop.nameBe else stop.nameRu)
+    val label = Uri.encode(if (useBe) stop.titleBe else stop.titleRu)
     val uri = Uri.parse("geo:${stop.latitude},${stop.longitude}?q=${stop.latitude},${stop.longitude}($label)")
     val intent = Intent(Intent.ACTION_VIEW, uri)
     runCatching { context.startActivity(intent) }
