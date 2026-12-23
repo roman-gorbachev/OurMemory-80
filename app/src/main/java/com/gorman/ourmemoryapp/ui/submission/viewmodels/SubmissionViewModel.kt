@@ -109,6 +109,7 @@ class SubmissionViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 submissionsRepository.submit(
+                    submissionsRepository.draftOwner,
                     SubmissionDraft(
                         veteranId = veteranId,
                         text = state.text.trim(),

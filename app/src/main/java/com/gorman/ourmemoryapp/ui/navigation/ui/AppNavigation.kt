@@ -23,6 +23,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.gorman.ourmemoryapp.domain.models.Screen
 import com.gorman.ourmemoryapp.ui.favorites.ui.FavoritesScreen
+import com.gorman.ourmemoryapp.ui.game.leaderboard.ui.GameLeaderboardScreen
+import com.gorman.ourmemoryapp.ui.game.route.ui.MemoryRouteScreen
+import com.gorman.ourmemoryapp.ui.game.ui.GameWebScreen
 import com.gorman.ourmemoryapp.ui.home.ui.MainScreen
 import com.gorman.ourmemoryapp.ui.info.ui.InfoScreen
 import com.gorman.ourmemoryapp.ui.intro.ui.IntroScreen
@@ -127,6 +130,7 @@ private fun AppNavHost(
                 onWriteToUsClick = { navController.navigate(Screen.FeedbackScreen.route) },
                 onMyRequestsClick = { navController.navigate(Screen.MyRequestsScreen.route) },
                 onFavoritesClick = { navController.navigate(Screen.FavoritesScreen.route) },
+                onGameClick = { navController.navigate(Screen.GameHubScreen.route) },
                 onScanClick = { navController.navigate(Screen.ScannerScreen.route) },
                 onAdminClick = {
                     if (isAdmin) {
@@ -158,6 +162,23 @@ private fun AppNavHost(
         }
         composable(Screen.FavoritesScreen.route) {
             FavoritesScreen(onBackClick = { navController.popBackStack() }, onVeteranClick = openVeteran)
+        }
+        composable(Screen.GameHubScreen.route) {
+            GameWebScreen(
+                onBackClick = { navController.popBackStack() },
+                onVeteranOpen = openVeteran,
+                onOpenMemoryRoute = { navController.navigate(Screen.MemoryRouteScreen.route) },
+                onOpenLeaderboard = { navController.navigate(Screen.GameLeaderboardScreen.route) }
+            )
+        }
+        composable(Screen.MemoryRouteScreen.route) {
+            MemoryRouteScreen(
+                onBackClick = { navController.popBackStack() },
+                onVeteranOpen = openVeteran
+            )
+        }
+        composable(Screen.GameLeaderboardScreen.route) {
+            GameLeaderboardScreen(onBackClick = { navController.popBackStack() })
         }
         veteranGraph(navController)
         adminGraph(navController)

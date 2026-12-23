@@ -13,4 +13,7 @@ object DatabaseNodes {
     const val FEEDBACK = "Feedback"
     const val USERS = "Users"
     const val FAVORITES = "favorites"
+    const val GAME_PROGRESS = "gameProgress"
+    const val GAME_LEADERBOARD = "GameLeaderboard"
+    const val LEADERBOARD_BANS = "LeaderboardBans"
 }

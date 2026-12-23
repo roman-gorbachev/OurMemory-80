@@ -7,5 +7,6 @@ data class MoreUiState(
     val settings: AppSettings = AppSettings(),
     val unseenRequestsCount: Int = 0,
     val account: VisitorAccount? = null,
-    val signInStatus: SignInStatus = SignInStatus.IDLE
+    val signInStatus: SignInStatus = SignInStatus.IDLE,
+    val deletionStatus: AccountDeletionStatus = AccountDeletionStatus.IDLE
 )

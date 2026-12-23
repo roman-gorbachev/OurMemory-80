@@ -25,6 +25,10 @@ class AccountIndexRemoteDataSourceImpl @Inject constructor(
         auth.addAuthStateListener { if (it.currentUser?.uid != registered?.first) registered = null }
     }
 
+    override fun resetRegistration() {
+        registered = null
+    }
+
     override suspend fun register(uid: String, email: String) {
         scope.launch {
             mutex.withLock {

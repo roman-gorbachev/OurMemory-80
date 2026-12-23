@@ -4,11 +4,16 @@
       "Users": {
         "$uid": {
           ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && !newData.exists()",
           "favorites": {
             "$veteranId": {
               ".validate": "newData.val() === true",
               ".write": "auth != null && auth.uid === $uid && !root.child('OurMemory/VeteranMigrationInProgress').exists() && (!newData.exists() || !root.child('OurMemory/VeteranIdAliases/' + $veteranId).exists())"
             }
+          },
+          "gameProgress": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || (newData.child('totalScore').isNumber() && newData.child('totalScore').val() >= 0 && newData.child('totalScore').val() <= 10000 && newData.child('updatedAt').val() === now)"
           }
         }
       },
@@ -76,8 +81,25 @@
       "Accounts": {
         ".read": "auth != null && root.child('OurMemory/SuperAdmins/' + auth.uid).exists()",
         "$emailKey": {
-          ".write": "auth != null && auth.token.email != null && $emailKey === auth.token.email.toLowerCase().replace('.', ',')",
+          ".write": "auth != null && auth.token.email != null && $emailKey === auth.token.email.toLowerCase().replace('.', ',') && (!data.exists() || data.child('uid').val() === auth.uid)",
           ".validate": "newData.child('uid').val() === auth.uid && newData.child('email').val() === auth.token.email"
+        }
+      },
+      "GameLeaderboard": {
+        ".read": true,
+        ".indexOn": [
+          "score"
+        ],
+        "$uid": {
+          ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && !root.child('OurMemory/LeaderboardBans/' + $uid).exists()) || root.child('OurMemory/Admins/' + auth.uid).exists())",
+          ".validate": "!newData.exists() || (newData.hasChildren(['displayName', 'score', 'level', 'updatedAt']) && newData.child('displayName').isString() && newData.child('displayName').val().matches(/^[А-Яа-яЁёІіЎўA-Za-z0-9 _-]{2,24}$/) && newData.child('score').isNumber() && newData.child('score').val() >= 0 && newData.child('score').val() <= 10000 && newData.child('level').isNumber() && newData.child('level').val() >= 1 && newData.child('level').val() <= 5 && newData.child('updatedAt').val() === now)"
+        }
+      },
+      "LeaderboardBans": {
+        ".read": true,
+        "$uid": {
+          ".write": "auth != null && root.child('OurMemory/Admins/' + auth.uid).exists()",
+          ".validate": "!newData.exists() || newData.val() === true"
         }
       },
       "VeteranAdminNotes": {

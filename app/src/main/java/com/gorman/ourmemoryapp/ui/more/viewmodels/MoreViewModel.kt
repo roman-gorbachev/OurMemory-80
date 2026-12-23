@@ -2,15 +2,18 @@ package com.gorman.ourmemoryapp.ui.more.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gorman.ourmemoryapp.domain.models.AccountDeletionResult
 import com.gorman.ourmemoryapp.domain.models.GoogleSignInResult
 import com.gorman.ourmemoryapp.domain.repository.MyRequestsRepository
 import com.gorman.ourmemoryapp.domain.repository.ReminderScheduler
 import com.gorman.ourmemoryapp.domain.repository.SettingsRepository
 import com.gorman.ourmemoryapp.domain.repository.VisitorAccountRepository
+import com.gorman.ourmemoryapp.ui.more.models.AccountDeletionStatus
 import com.gorman.ourmemoryapp.ui.more.models.MoreUiIntent
 import com.gorman.ourmemoryapp.ui.more.models.MoreUiState
 import com.gorman.ourmemoryapp.ui.more.models.SignInStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -28,18 +31,21 @@ class MoreViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val signInStatus = MutableStateFlow(SignInStatus.IDLE)
+    private val deletionStatus = MutableStateFlow(AccountDeletionStatus.IDLE)
 
     val uiState = combine(
         settingsRepository.observeSettings(),
         myRequestsRepository.observeUnseenCount(),
         visitorAccountRepository.observeAccount().catch { emit(null) },
-        signInStatus
-    ) { settings, unseenCount, account, status ->
+        signInStatus,
+        deletionStatus
+    ) { settings, unseenCount, account, status, deleteState ->
         MoreUiState(
             settings = settings,
             unseenRequestsCount = unseenCount,
             account = account,
-            signInStatus = status
+            signInStatus = status,
+            deletionStatus = deleteState
         )
     }.stateIn(
         scope = viewModelScope,
@@ -54,8 +60,12 @@ class MoreViewModel @Inject constructor(
             is MoreUiIntent.OnGoogleIdToken -> signInWithGoogle(intent.idToken)
             MoreUiIntent.OnSignOutClick -> {
                 signInStatus.value = SignInStatus.IDLE
+                deletionStatus.value = AccountDeletionStatus.IDLE
                 visitorAccountRepository.signOut()
             }
+            MoreUiIntent.OnDeleteAccountStarted -> deletionStatus.value = AccountDeletionStatus.IN_PROGRESS
+            is MoreUiIntent.OnDeleteAccountFailed -> deletionStatus.value = intent.status
+            is MoreUiIntent.OnDeleteAccountToken -> deleteAccount(intent.idToken)
             else -> updateSettings(intent)
         }
     }
@@ -63,10 +73,24 @@ class MoreViewModel @Inject constructor(
     private fun signInWithGoogle(idToken: String) {
         viewModelScope.launch {
             val result = runCatching { visitorAccountRepository.signInWithGoogle(idToken) }.getOrElse {
-                if (it is kotlinx.coroutines.CancellationException) throw it
+                if (it is CancellationException) throw it
                 GoogleSignInResult.FAILED
             }
             signInStatus.value = if (result == GoogleSignInResult.SUCCESS) SignInStatus.IDLE else SignInStatus.FAILED
+        }
+    }
+
+    private fun deleteAccount(idToken: String) {
+        viewModelScope.launch {
+            val result = runCatching { visitorAccountRepository.deleteAccount(idToken) }.getOrElse {
+                if (it is CancellationException) throw it
+                AccountDeletionResult.FAILED
+            }
+            deletionStatus.value = if (result == AccountDeletionResult.SUCCESS) {
+                AccountDeletionStatus.IDLE
+            } else {
+                AccountDeletionStatus.FAILED
+            }
         }
     }
 

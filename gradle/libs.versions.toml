@@ -33,6 +33,7 @@ kotlin-immutable = "0.5.2"
 credentials = "1.6.0"
 googleid = "1.2.1"
 litert = "1.4.2"
+webkit = "1.13.0"
 
 [libraries]
 android-test-runner = { module = "androidx.test:runner", version.ref = "android-test-runner" }
@@ -88,6 +89,7 @@ maps-mobile = { module = "com.yandex.android:maps.mobile", version.ref = "mapsMo
 detekt-formatting-plugin = { group = "io.gitlab.arturbosch.detekt", name = "detekt-formatting", version.ref = "detektVersion" }
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
 litert = { group = "com.google.ai.edge.litert", name = "litert", version.ref = "litert" }
+androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -32,14 +32,17 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.gorman.ourmemoryapp.R
 import com.gorman.ourmemoryapp.domain.models.VisitorAccount
+import com.gorman.ourmemoryapp.ui.more.models.AccountDeletionStatus
 import com.gorman.ourmemoryapp.ui.more.models.SignInStatus
 
 @Composable
 fun AccountCard(
     account: VisitorAccount?,
     signInStatus: SignInStatus,
+    deletionStatus: AccountDeletionStatus,
     onSignInClick: () -> Unit,
     onSignOutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -50,7 +53,12 @@ fun AccountCard(
         if (account == null) {
             SignedOutContent(signInStatus = signInStatus, onSignInClick = onSignInClick)
         } else {
-            SignedInContent(account = account, onSignOutClick = onSignOutClick)
+            SignedInContent(
+                account = account,
+                deletionStatus = deletionStatus,
+                onSignOutClick = onSignOutClick,
+                onDeleteAccountClick = onDeleteAccountClick
+            )
         }
     }
 }
@@ -123,40 +131,74 @@ private fun SignedOutContent(signInStatus: SignInStatus, onSignInClick: () -> Un
 }
 
 @Composable
-private fun SignedInContent(account: VisitorAccount, onSignOutClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(CONTENT_SPACING),
+private fun SignedInContent(
+    account: VisitorAccount,
+    deletionStatus: AccountDeletionStatus,
+    onSignOutClick: () -> Unit,
+    onDeleteAccountClick: () -> Unit
+) {
+    val isDeleting = deletionStatus == AccountDeletionStatus.IN_PROGRESS
+    Column(
+        verticalArrangement = Arrangement.spacedBy(CONTENT_SPACING),
         modifier = Modifier.padding(CARD_PADDING)
     ) {
-        AsyncImage(
-            model = account.photoUrl.ifBlank { null },
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            placeholder = painterResource(R.drawable.portrait_placeholder),
-            error = painterResource(R.drawable.portrait_placeholder),
-            fallback = painterResource(R.drawable.portrait_placeholder),
-            modifier = Modifier
-                .size(AVATAR_SIZE)
-                .clip(CircleShape)
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = account.name.ifBlank { account.email },
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CONTENT_SPACING)
+        ) {
+            AsyncImage(
+                model = account.photoUrl.ifBlank { null },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                placeholder = painterResource(R.drawable.portrait_placeholder),
+                error = painterResource(R.drawable.portrait_placeholder),
+                fallback = painterResource(R.drawable.portrait_placeholder),
+                modifier = Modifier
+                    .size(AVATAR_SIZE)
+                    .clip(CircleShape)
             )
-            Text(
-                text = stringResource(R.string.favorites_and_requests_are_saved_msg),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = account.name.ifBlank { account.email },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.favorites_and_requests_are_saved_msg),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(onClick = onSignOutClick, enabled = !isDeleting) {
+                Text(text = stringResource(R.string.sign_out))
+            }
         }
-        TextButton(onClick = onSignOutClick) {
-            Text(text = stringResource(R.string.sign_out))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            TextButton(
+                onClick = onDeleteAccountClick,
+                enabled = !isDeleting,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isDeleting) R.string.deleting_account else R.string.delete_account
+                    )
+                )
+            }
+        }
+        if (deletionStatus == AccountDeletionStatus.FAILED) {
+            Text(
+                text = stringResource(R.string.delete_account_failed_msg),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
         }
     }
 }

@@ -48,6 +48,23 @@ class GoogleAccountRemoteDataSourceImpl @Inject constructor(
         return user?.toVisitorAccount()
     }
 
+    override suspend fun reauthenticateWithGoogle(idToken: String): VisitorAccount? {
+        val current = auth.currentUser?.takeUnless { it.isAnonymous } ?: return null
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        return try {
+            current.reauthenticate(credential).await()
+            current.getIdToken(true).await()
+            current.toVisitorAccount()
+        } catch (_: FirebaseException) {
+            null
+        }
+    }
+
+    override suspend fun deleteCurrentUser() {
+        auth.currentUser?.delete()?.await()
+        accountVersion.update { it + 1 }
+    }
+
     override fun signOut() = auth.signOut()
 
     private fun FirebaseUser.toVisitorAccount(): VisitorAccount? {

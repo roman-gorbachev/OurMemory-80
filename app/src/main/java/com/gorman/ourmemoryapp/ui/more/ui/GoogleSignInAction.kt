@@ -14,19 +14,45 @@ import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.gorman.ourmemoryapp.R
+import com.gorman.ourmemoryapp.ui.more.models.AccountDeletionStatus
 import com.gorman.ourmemoryapp.ui.more.models.MoreUiIntent
 import com.gorman.ourmemoryapp.ui.more.models.SignInStatus
 import kotlinx.coroutines.launch
 
 @Composable
 fun rememberGoogleSignInAction(onUiIntent: (MoreUiIntent) -> Unit): () -> Unit {
+    return rememberGoogleTokenAction(
+        onStart = { onUiIntent(MoreUiIntent.OnGoogleSignInStarted) },
+        onToken = { onUiIntent(MoreUiIntent.OnGoogleIdToken(it)) },
+        onCancelled = { onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.IDLE)) },
+        onFailed = { onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED)) }
+    )
+}
+
+@Composable
+fun rememberGoogleReauthForDeleteAction(onUiIntent: (MoreUiIntent) -> Unit): () -> Unit {
+    return rememberGoogleTokenAction(
+        onStart = { onUiIntent(MoreUiIntent.OnDeleteAccountStarted) },
+        onToken = { onUiIntent(MoreUiIntent.OnDeleteAccountToken(it)) },
+        onCancelled = { onUiIntent(MoreUiIntent.OnDeleteAccountFailed(AccountDeletionStatus.IDLE)) },
+        onFailed = { onUiIntent(MoreUiIntent.OnDeleteAccountFailed(AccountDeletionStatus.FAILED)) }
+    )
+}
+
+@Composable
+private fun rememberGoogleTokenAction(
+    onStart: () -> Unit,
+    onToken: (String) -> Unit,
+    onCancelled: () -> Unit,
+    onFailed: () -> Unit
+): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val clientId = stringResource(R.string.default_web_client_id)
-    return remember(context, clientId, onUiIntent) {
+    return remember(context, clientId, onStart, onToken, onCancelled, onFailed) {
         {
-            onUiIntent(MoreUiIntent.OnGoogleSignInStarted)
+            onStart()
             scope.launch {
                 val request = GetCredentialRequest.Builder()
                     .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
@@ -34,15 +60,15 @@ fun rememberGoogleSignInAction(onUiIntent: (MoreUiIntent) -> Unit): () -> Unit {
                 try {
                     val credential = credentialManager.getCredential(context, request).credential
                     val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    onUiIntent(MoreUiIntent.OnGoogleIdToken(idToken))
+                    onToken(idToken)
                 } catch (_: GetCredentialCancellationException) {
-                    onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.IDLE))
+                    onCancelled()
                 } catch (_: NoCredentialException) {
-                    onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED))
+                    onFailed()
                 } catch (_: GetCredentialException) {
-                    onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED))
+                    onFailed()
                 } catch (_: GoogleIdTokenParsingException) {
-                    onUiIntent(MoreUiIntent.OnGoogleSignInFailed(SignInStatus.FAILED))
+                    onFailed()
                 }
             }
         }

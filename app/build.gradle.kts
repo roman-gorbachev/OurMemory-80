@@ -141,6 +141,7 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.barcode.scanning)
     implementation(libs.litert)
+    implementation(libs.androidx.webkit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }

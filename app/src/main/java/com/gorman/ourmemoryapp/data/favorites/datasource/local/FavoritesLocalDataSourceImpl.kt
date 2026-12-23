@@ -30,6 +30,13 @@ class FavoritesLocalDataSourceImpl @Inject constructor(
         }
     }
 
+    override suspend fun clearForAccount(uid: String) {
+        dataStore.edit { preferences ->
+            preferences.remove(accountKey(uid))
+            preferences.remove(FAVORITES_KEY)
+        }
+    }
+
     override suspend fun remap(aliases: Map<String, String>) {
         dataStore.edit { preferences ->
             val ids = preferences[FAVORITES_KEY].orEmpty()

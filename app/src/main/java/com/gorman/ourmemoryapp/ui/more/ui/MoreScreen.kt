@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -44,6 +48,7 @@ fun MoreScreen(
     onWriteToUsClick: () -> Unit,
     onMyRequestsClick: () -> Unit,
     onFavoritesClick: () -> Unit,
+    onGameClick: () -> Unit,
     onScanClick: () -> Unit,
     onAdminClick: () -> Unit,
     moreViewModel: MoreViewModel = hiltViewModel()
@@ -52,6 +57,18 @@ fun MoreScreen(
     val currentLanguage = AppLanguage.fromLanguage(LocalConfiguration.current.locales[0].language)
     val onUiIntent = moreViewModel::onUiIntent
     val signInWithGoogle = rememberGoogleSignInAction(onUiIntent = onUiIntent)
+    val reauthForDelete = rememberGoogleReauthForDeleteAction(onUiIntent = onUiIntent)
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteDialog) {
+        DeleteAccountConfirmDialog(
+            onDismiss = { showDeleteDialog = false },
+            onConfirm = {
+                showDeleteDialog = false
+                reauthForDelete()
+            }
+        )
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -78,8 +95,10 @@ fun MoreScreen(
             AccountCard(
                 account = state.account,
                 signInStatus = state.signInStatus,
+                deletionStatus = state.deletionStatus,
                 onSignInClick = signInWithGoogle,
-                onSignOutClick = { onUiIntent(MoreUiIntent.OnSignOutClick) }
+                onSignOutClick = { onUiIntent(MoreUiIntent.OnSignOutClick) },
+                onDeleteAccountClick = { showDeleteDialog = true }
             )
         }
         item {
@@ -87,6 +106,7 @@ fun MoreScreen(
                 unseenRequestsCount = state.unseenRequestsCount,
                 onMyRequestsClick = onMyRequestsClick,
                 onFavoritesClick = onFavoritesClick,
+                onGameClick = onGameClick,
                 onScanClick = onScanClick,
                 onWriteToUsClick = onWriteToUsClick
             )
@@ -113,6 +133,7 @@ private fun PersonalGroup(
     unseenRequestsCount: Int,
     onMyRequestsClick: () -> Unit,
     onFavoritesClick: () -> Unit,
+    onGameClick: () -> Unit,
     onScanClick: () -> Unit,
     onWriteToUsClick: () -> Unit
 ) {
@@ -128,6 +149,12 @@ private fun PersonalGroup(
             iconRes = R.drawable.favorite,
             title = stringResource(R.string.favorites),
             onClick = onFavoritesClick
+        )
+        SettingsDivider()
+        SettingRow(
+            iconRes = R.drawable.star,
+            title = stringResource(R.string.memory_trail),
+            onClick = onGameClick
         )
         SettingsDivider()
         SettingRow(
@@ -196,6 +223,28 @@ private fun RemindersGroup(settings: AppSettings, onUiIntent: (MoreUiIntent) -> 
             onCheckedChange = { onUiIntent(MoreUiIntent.OnFavoriteRemindersChange(it)) }
         )
     }
+}
+
+@Composable
+private fun DeleteAccountConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.delete_account)) },
+        text = { Text(text = stringResource(R.string.delete_account_confirm_msg)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(
+                    text = stringResource(R.string.delete_account),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.cancel))
+            }
+        }
+    )
 }
 
 @Composable

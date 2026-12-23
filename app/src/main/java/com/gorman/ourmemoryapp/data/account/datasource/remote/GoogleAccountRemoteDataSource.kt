@@ -7,5 +7,7 @@ interface GoogleAccountRemoteDataSource {
     fun observeOwner(): Flow<String?>
     fun observeAccount(): Flow<VisitorAccount?>
     suspend fun signInWithGoogle(idToken: String): VisitorAccount?
+    suspend fun reauthenticateWithGoogle(idToken: String): VisitorAccount?
+    suspend fun deleteCurrentUser()
     fun signOut()
 }

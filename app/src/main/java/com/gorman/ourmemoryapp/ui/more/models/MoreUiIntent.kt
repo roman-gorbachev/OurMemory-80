@@ -12,4 +12,7 @@ sealed interface MoreUiIntent {
     data class OnGoogleIdToken(val idToken: String) : MoreUiIntent
     data class OnGoogleSignInFailed(val status: SignInStatus) : MoreUiIntent
     data object OnSignOutClick : MoreUiIntent
+    data object OnDeleteAccountStarted : MoreUiIntent
+    data class OnDeleteAccountToken(val idToken: String) : MoreUiIntent
+    data class OnDeleteAccountFailed(val status: AccountDeletionStatus) : MoreUiIntent
 }
