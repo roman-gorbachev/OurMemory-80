@@ -39,6 +39,10 @@
                     android:scheme="https"
                     android:host="chatroom-85fb8.web.app"
                     android:pathPrefix="/veteran/" />
+                <data
+                    android:scheme="https"
+                    android:host="ourmemory-promo.web.app"
+                    android:pathPrefix="/veteran/" />
             </intent-filter>
         </activity>
         <service

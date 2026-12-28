@@ -18,7 +18,9 @@ import com.gorman.ourmemoryapp.ui.submission.ui.SubmissionScreen
 fun NavGraphBuilder.veteranGraph(navController: NavHostController) {
     composable(
         route = "${Screen.DetailScreen.route}/{veteranId}",
-        deepLinks = listOf(navDeepLink { uriPattern = "${VeteranLink.BASE_URL}/{veteranId}" })
+        deepLinks = VeteranLink.ACCEPTED_BASE_URLS.map { baseUrl ->
+            navDeepLink { uriPattern = "$baseUrl/{veteranId}" }
+        }
     ) {
         val veteranId = it.arguments?.getString("veteranId")
         val detailsViewModel = hiltViewModel<DetailsViewModel, DetailsViewModel.Factory>(
