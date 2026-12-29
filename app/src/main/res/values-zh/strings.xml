@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">我们的记忆</string>
+    <string name="our_memory_their_immortality">我们的记忆 – 他们的不朽</string>
     <string name="information">\t明斯克军人公墓位于科兹洛夫街，是白俄罗斯首都最古老、最重要的纪念地之一。
         公墓建于19世纪末，大约在1870至1880年代，最初用于安葬因公殉职的军人以及历次战争的老兵。\n\n
         这里安息着1877—1878年俄土战争、第一次世界大战、国内战争和伟大卫国战争的参加者。
@@ -82,7 +83,7 @@
     <string name="day_of_memory_in_year">纪念日 · %1$d</string>
     <string name="reminders">提醒</string>
     <string name="victory_day">胜利日</string>
-    <string name="remember_heroes_msg">缅怀英雄——在“我们的记忆”中点亮纪念蜡烛</string>
+    <string name="remember_heroes_msg">缅怀英雄——在“我们的记忆 – 他们的不朽”中点亮纪念蜡烛</string>
     <string name="add_to_history">补充故事</string>
     <string name="share_materials_msg">如果您有关于此人的照片、文件或回忆，请发送给我们。审核后我们会将其添加到老兵的卡片中。</string>
     <string name="memories">回忆</string>
@@ -448,5 +449,9 @@
     <string name="game_leaderboard_report_msg">要向管理员举报昵称「%1$s」吗？</string>
     <string name="game_leaderboard_report_confirm">发送</string>
     <string name="game_leaderboard_report_sent">举报已发送给管理员</string>
+    <plurals name="veterans_in_database_count">
+        <item quantity="other">数据库中共有 %d 位老兵</item>
+    </plurals>
+    <string name="shown_of_total_veterans">已显示 %1$d / %2$d</string>
 </resources>
 

@@ -130,7 +130,6 @@ private fun AppNavHost(
                 onWriteToUsClick = { navController.navigate(Screen.FeedbackScreen.route) },
                 onMyRequestsClick = { navController.navigate(Screen.MyRequestsScreen.route) },
                 onFavoritesClick = { navController.navigate(Screen.FavoritesScreen.route) },
-                onGameClick = { navController.navigate(Screen.GameHubScreen.route) },
                 onScanClick = { navController.navigate(Screen.ScannerScreen.route) },
                 onAdminClick = {
                     if (isAdmin) {

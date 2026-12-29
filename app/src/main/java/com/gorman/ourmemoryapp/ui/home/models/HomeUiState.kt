@@ -10,6 +10,7 @@ sealed interface HomeUiState {
     data object Loading : HomeUiState
     data class Success(
         val veterans: ImmutableList<Veteran> = persistentListOf(),
+        val totalCount: Int = 0,
         val search: String = "",
         val categories: ImmutableSet<VeteranCategory> = VeteranCategory.all,
         val anniversaries: ImmutableList<AnniversaryUi> = persistentListOf(),

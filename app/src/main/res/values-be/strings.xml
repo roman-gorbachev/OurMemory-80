@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Наша памяць</string>
+    <string name="our_memory_their_immortality">Наша памяць – іх бессмяротнасць</string>
     <string name="information">\tМінскія вайсковыя могілкі, размешчаныя на вуліцы Казлова,
         з\'яўляецца адным з найстарэйшых і найбольш значных мемарыяльных месцаў у сталіцы Беларусі.
         Яно было заснавана ў канцы XIX стагоддзя, арыентыровачна ў 1870-1880-х гадах, і першапачаткова
@@ -98,7 +99,7 @@
     <string name="day_of_memory_in_year">Дзень памяці · %1$d</string>
     <string name="reminders">Напаміны</string>
     <string name="victory_day">Дзень Перамогі</string>
-    <string name="remember_heroes_msg">Успомніце герояў — запаліце свечку памяці ў праграме «Наша памяць»</string>
+    <string name="remember_heroes_msg">Успомніце герояў — запаліце свечку памяці ў праграме «Наша памяць – іх бессмяротнасць»</string>
     <string name="add_to_history">Дапоўніць гісторыю</string>
     <string name="share_materials_msg">Калі ў вас ёсць фотаздымкі, дакументы або ўспаміны пра гэтага чалавека, дашліце іх. Пасля праверкі мы дададзім матэрыялы ў картку ветэрана.</string>
     <string name="memories">Успаміны</string>
@@ -476,4 +477,11 @@
     <string name="game_leaderboard_report_msg">Адправіць мадэратару скаргу на імя «%1$s»?</string>
     <string name="game_leaderboard_report_confirm">Адправіць</string>
     <string name="game_leaderboard_report_sent">Скарга адпраўлена мадэратару</string>
+    <plurals name="veterans_in_database_count">
+        <item quantity="one">У базе %d ветэран</item>
+        <item quantity="few">У базе %d ветэраны</item>
+        <item quantity="many">У базе %d ветэранаў</item>
+        <item quantity="other">У базе %d ветэранаў</item>
+    </plurals>
+    <string name="shown_of_total_veterans">Паказана %1$d з %2$d</string>
 </resources>

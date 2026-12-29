@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Our Memory</string>
+    <string name="our_memory_their_immortality">Our Memory – Their Immortality</string>
     <string name="information">\tThe Minsk Military Cemetery on Kozlova Street is one of the oldest and most
         significant memorial sites in the capital of Belarus. It was founded at the end of the 19th century,
         roughly in the 1870s–1880s, and was originally intended for servicemen who died on duty and for
@@ -90,7 +91,7 @@
     <string name="day_of_memory_in_year">Day of remembrance · %1$d</string>
     <string name="reminders">Reminders</string>
     <string name="victory_day">Victory Day</string>
-    <string name="remember_heroes_msg">Remember the heroes — light a memorial candle in Our Memory</string>
+    <string name="remember_heroes_msg">Remember the heroes — light a memorial candle in Our Memory – Their Immortality</string>
     <string name="add_to_history">Add to the story</string>
     <string name="share_materials_msg">If you have photos, documents or memories of this person, please send them. After review we will add them to the veteran\'s card.</string>
     <string name="memories">Memories</string>
@@ -460,5 +461,10 @@
     <string name="game_leaderboard_report_msg">Send a moderation report for “%1$s”?</string>
     <string name="game_leaderboard_report_confirm">Send</string>
     <string name="game_leaderboard_report_sent">Report sent to moderators</string>
+    <plurals name="veterans_in_database_count">
+        <item quantity="one">%d veteran in database</item>
+        <item quantity="other">%d veterans in database</item>
+    </plurals>
+    <string name="shown_of_total_veterans">Showing %1$d of %2$d</string>
 </resources>
 

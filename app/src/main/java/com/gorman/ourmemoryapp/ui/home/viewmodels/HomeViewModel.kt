@@ -57,6 +57,7 @@ class HomeViewModel @Inject constructor(
 
         HomeUiState.Success(
             veterans = filteredVeterans.toPersistentList(),
+            totalCount = veteransList.size,
             search = search,
             categories = categories,
             anniversaries = if (search.isBlank()) {

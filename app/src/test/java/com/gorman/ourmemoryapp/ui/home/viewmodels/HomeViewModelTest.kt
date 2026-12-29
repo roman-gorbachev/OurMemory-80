@@ -42,6 +42,7 @@ class HomeViewModelTest {
         val state = viewModel.uiState.first { it is HomeUiState.Success && it.search == "петр" } as HomeUiState.Success
 
         assertEquals(listOf("2"), state.veterans.map { it.id })
+        assertEquals(veterans.size, state.totalCount)
     }
 
     @Test
@@ -50,6 +51,7 @@ class HomeViewModelTest {
 
         val state = viewModel.uiState.first { it is HomeUiState.Success } as HomeUiState.Success
 
+        assertEquals(veterans.size, state.totalCount)
         assertEquals(
             listOf("1" to true, "2" to false),
             state.anniversaries.map { it.veteranId to it.isBirthday }

@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Наша память</string>
+    <string name="our_memory_their_immortality">Наша память – их бессмертие</string>
     <string name="information">\tМинское военное кладбище, расположенное на улице Козлова,
         является одним из старейших и наиболее значимых мемориальных мест в столице Беларуси.
         Оно было основано в конце XIX века, ориентировочно в 1870–1880-х годах, и изначально
@@ -98,7 +99,7 @@
     <string name="day_of_memory_in_year">День памяти · %1$d</string>
     <string name="reminders">Напоминания</string>
     <string name="victory_day">День Победы</string>
-    <string name="remember_heroes_msg">Вспомните героев — зажгите свечу памяти в приложении «Наша память»</string>
+    <string name="remember_heroes_msg">Вспомните героев — зажгите свечу памяти в приложении «Наша память – их бессмертие»</string>
     <string name="add_to_history">Дополнить историю</string>
     <string name="share_materials_msg">Если у вас есть фотографии, документы или воспоминания об этом человеке, пришлите их. После проверки мы добавим материалы в карточку ветерана.</string>
     <string name="memories">Воспоминания</string>
@@ -481,4 +482,11 @@
     <string name="game_leaderboard_report_msg">Отправить модератору жалобу на имя «%1$s»?</string>
     <string name="game_leaderboard_report_confirm">Отправить</string>
     <string name="game_leaderboard_report_sent">Жалоба отправлена модератору</string>
+    <plurals name="veterans_in_database_count">
+        <item quantity="one">В базе %d ветеран</item>
+        <item quantity="few">В базе %d ветерана</item>
+        <item quantity="many">В базе %d ветеранов</item>
+        <item quantity="other">В базе %d ветеранов</item>
+    </plurals>
+    <string name="shown_of_total_veterans">Показано %1$d из %2$d</string>
 </resources>

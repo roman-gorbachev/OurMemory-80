@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -155,15 +156,23 @@ private fun HomeHeader(
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
+                text = stringResource(R.string.our_memory_their_immortality),
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
+                    .padding(
+                        start = HEADER_HORIZONTAL_PADDING,
+                        end = HEADER_TITLE_END_PADDING,
+                        top = HEADER_VERTICAL_PADDING,
+                        bottom = HEADER_VERTICAL_PADDING
+                    )
             )
-            IconButton(onClick = onScanClick, modifier = Modifier.padding(end = 8.dp)) {
+            IconButton(
+                onClick = onScanClick,
+                modifier = Modifier.padding(end = SCAN_BUTTON_END_PADDING)
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.qr_code_scanner),
                     contentDescription = stringResource(R.string.scan_qr_code_or_name),
@@ -174,14 +183,47 @@ private fun HomeHeader(
         SearchField(
             search = state.search,
             onSearchTextChange = { onUiIntent(HomeUiIntent.OnSearchChange(it)) },
-            modifier = Modifier.padding(horizontal = 16.dp)
+            modifier = Modifier.padding(horizontal = HEADER_HORIZONTAL_PADDING)
         )
         CategoryFilterChips(
             categories = state.categories,
             onCategoryToggle = { onUiIntent(HomeUiIntent.OnCategoryToggle(it)) },
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+            contentPadding = PaddingValues(
+                horizontal = HEADER_HORIZONTAL_PADDING,
+                vertical = CHIPS_VERTICAL_PADDING
+            )
         )
+        if (state.totalCount > 0) {
+            VeteransCountSummary(
+                shownCount = state.veterans.size,
+                totalCount = state.totalCount,
+                modifier = Modifier.padding(
+                    start = HEADER_HORIZONTAL_PADDING,
+                    end = HEADER_HORIZONTAL_PADDING,
+                    bottom = COUNT_BOTTOM_PADDING
+                )
+            )
+        }
     }
+}
+
+@Composable
+private fun VeteransCountSummary(
+    shownCount: Int,
+    totalCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val summaryText = if (shownCount == totalCount) {
+        pluralStringResource(R.plurals.veterans_in_database_count, totalCount, totalCount)
+    } else {
+        stringResource(R.string.shown_of_total_veterans, shownCount, totalCount)
+    }
+    Text(
+        text = summaryText,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -214,3 +256,10 @@ private fun SearchField(
         modifier = modifier.fillMaxWidth()
     )
 }
+
+private val HEADER_HORIZONTAL_PADDING = 16.dp
+private val HEADER_TITLE_END_PADDING = 8.dp
+private val HEADER_VERTICAL_PADDING = 12.dp
+private val SCAN_BUTTON_END_PADDING = 8.dp
+private val CHIPS_VERTICAL_PADDING = 8.dp
+private val COUNT_BOTTOM_PADDING = 6.dp

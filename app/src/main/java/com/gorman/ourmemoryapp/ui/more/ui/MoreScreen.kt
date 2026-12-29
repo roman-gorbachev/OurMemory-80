@@ -48,7 +48,6 @@ fun MoreScreen(
     onWriteToUsClick: () -> Unit,
     onMyRequestsClick: () -> Unit,
     onFavoritesClick: () -> Unit,
-    onGameClick: () -> Unit,
     onScanClick: () -> Unit,
     onAdminClick: () -> Unit,
     moreViewModel: MoreViewModel = hiltViewModel()
@@ -106,7 +105,6 @@ fun MoreScreen(
                 unseenRequestsCount = state.unseenRequestsCount,
                 onMyRequestsClick = onMyRequestsClick,
                 onFavoritesClick = onFavoritesClick,
-                onGameClick = onGameClick,
                 onScanClick = onScanClick,
                 onWriteToUsClick = onWriteToUsClick
             )
@@ -133,7 +131,6 @@ private fun PersonalGroup(
     unseenRequestsCount: Int,
     onMyRequestsClick: () -> Unit,
     onFavoritesClick: () -> Unit,
-    onGameClick: () -> Unit,
     onScanClick: () -> Unit,
     onWriteToUsClick: () -> Unit
 ) {
@@ -149,12 +146,6 @@ private fun PersonalGroup(
             iconRes = R.drawable.favorite,
             title = stringResource(R.string.favorites),
             onClick = onFavoritesClick
-        )
-        SettingsDivider()
-        SettingRow(
-            iconRes = R.drawable.star,
-            title = stringResource(R.string.memory_trail),
-            onClick = onGameClick
         )
         SettingsDivider()
         SettingRow(

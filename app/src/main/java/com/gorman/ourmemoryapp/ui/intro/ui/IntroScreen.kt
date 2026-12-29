@@ -96,11 +96,12 @@ fun IntroScreen(onStartClick: () -> Unit) {
 @Composable
 private fun IntroTexts() {
     Text(
-        text = stringResource(R.string.app_name),
+        text = stringResource(R.string.our_memory_their_immortality),
         textAlign = TextAlign.Center,
         style = TextStyle(
             fontFamily = mulishFont(),
             fontSize = TITLE_FONT_SIZE,
+            lineHeight = TITLE_LINE_HEIGHT,
             color = colorResource(R.color.white),
             fontWeight = FontWeight.Bold,
             letterSpacing = TITLE_LETTER_SPACING
@@ -201,7 +202,8 @@ private val BUTTON_MIN_HEIGHT = 64.dp
 private val BUTTON_MIN_WIDTH = 220.dp
 private val BUTTON_CONTENT_SPACING = 12.dp
 private val CORNER_RADIUS = 12.dp
-private val TITLE_FONT_SIZE = 38.sp
-private val TITLE_LETTER_SPACING = 4.sp
+private val TITLE_FONT_SIZE = 28.sp
+private val TITLE_LINE_HEIGHT = 34.sp
+private val TITLE_LETTER_SPACING = 1.sp
 private val BODY_FONT_SIZE = 20.sp
 private val BUTTON_FONT_SIZE = 18.sp
